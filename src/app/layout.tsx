@@ -7,8 +7,8 @@ import './globals.css';
 import { AppShell } from '@/client/components/AppShell';
 
 export const metadata: Metadata = {
-  title: { default: 'Today · Vault', template: '%s · Vault' },
-  description: 'Vault: AI news, tools and papers in one place.',
+  title: { default: 'Today · vAult', template: '%s · vAult' },
+  description: 'vAult: AI news, tools and papers in one place.',
 };
 
 export const viewport: Viewport = { themeColor: '#0c0c0c' };

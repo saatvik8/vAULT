@@ -2,8 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth';
-import { DotArt } from '../components/art';
-import { Mark } from '../components/Shell';
+import { HillsArt } from '../components/art';
 import { Link, useNavigate } from '../router';
 
 const field =
@@ -32,15 +31,27 @@ export function LoginPage() {
   };
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,34rem)_1fr]">
-      <div className="flex flex-col px-6 py-8 sm:px-12">
-        <Link href="/" className="label inline-flex items-center gap-2 self-start text-muted transition-colors hover:text-ink">
-          ← Back to Vault
-        </Link>
+    // Always dark, in both themes: the panel belongs to the black frame around the scenery.
+    <div data-theme="dark" className="flex min-h-dvh bg-bg p-2.5 text-ink sm:p-4">
+      <div className="relative flex flex-1 items-center justify-center overflow-hidden border-2 border-line px-3 py-16 sm:border-4 sm:px-8 lg:justify-start lg:px-14 lg:py-10">
+        <HillsArt />
 
-        <div className="rise mx-auto flex w-full max-w-[21rem] flex-1 flex-col justify-center py-12">
-          <Mark className="h-14 w-14 text-ink" />
-          <h1 className="display mt-8 text-3xl leading-none">{user ? 'You’re in' : signup ? 'Create account' : 'Log in'}</h1>
+        <div className="rise relative w-full max-w-[26rem] border border-line bg-bg px-6 py-7 shadow-2xl shadow-black/40 sm:px-9 sm:py-8">
+          <Link href="/" className="label inline-flex items-center gap-2 text-muted transition-colors hover:text-ink">
+            ← Back to <span className="-ml-1 normal-case">vAult</span>
+          </Link>
+          <div className="mt-6 flex items-end gap-6">
+            {/* eslint-disable-next-line @next/next/no-img-element -- small fixed-size local file */}
+            <img src="/vault-stamp.webp" width={640} height={901} alt="vAULT, a postage stamp with Bharat written in Siddham script" className="w-32 shrink-0 sm:w-36" />
+            <div className="min-w-0 pb-1">
+              <h1 className="display text-3xl leading-[1.05]">{user ? 'You’re in' : signup ? 'Create account' : 'Log in'}</h1>
+              {!loading && !user && (
+                <p className="mt-3 text-[0.9375rem] leading-relaxed text-muted">
+                  {signup ? 'Your saved items, in an account.' : 'Open your saved tools, stories and papers.'}
+                </p>
+              )}
+            </div>
+          </div>
 
           {loading ? (
             <p className="mt-6 text-sm text-muted" aria-live="polite">
@@ -60,10 +71,7 @@ export function LoginPage() {
             </div>
           ) : (
             <>
-              <p className="mt-3 text-[0.9375rem] leading-relaxed text-muted">
-                {signup ? 'Keep your saved tools, stories and papers in an account.' : 'Open your saved tools, stories and papers.'}
-              </p>
-              <form onSubmit={submit} className="mt-8" noValidate>
+              <form onSubmit={submit} className="mt-6" noValidate>
                 <label htmlFor="email" className="block text-sm font-medium text-ink">
                   Email
                 </label>
@@ -78,7 +86,7 @@ export function LoginPage() {
                   placeholder="you@example.com"
                   className={field}
                 />
-                <label htmlFor="password" className="mt-5 block text-sm font-medium text-ink">
+                <label htmlFor="password" className="mt-4 block text-sm font-medium text-ink">
                   Password
                 </label>
                 <input
@@ -100,7 +108,7 @@ export function LoginPage() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="mt-7 flex h-11 w-full items-center justify-center bg-ink text-[0.9375rem] font-medium text-bg transition-opacity hover:opacity-85 disabled:opacity-50"
+                  className="mt-6 flex h-11 w-full items-center justify-center bg-ink text-[0.9375rem] font-medium text-bg transition-opacity hover:opacity-85 disabled:opacity-50"
                 >
                   {busy ? 'One moment…' : signup ? 'Create account' : 'Log in'}
                 </button>
@@ -120,7 +128,7 @@ export function LoginPage() {
                 </button>
               </p>
 
-              <div className="my-7 flex items-center gap-3" aria-hidden="true">
+              <div className="my-5 flex items-center gap-3" aria-hidden="true">
                 <span className="h-px flex-1 bg-line" />
                 <span className="label text-faint">or</span>
                 <span className="h-px flex-1 bg-line" />
@@ -132,11 +140,6 @@ export function LoginPage() {
             </>
           )}
         </div>
-      </div>
-
-      <div className="relative hidden overflow-hidden border-l border-line lg:block">
-        <DotArt />
-        <p className="label absolute bottom-8 right-8 bg-bg px-2 py-1 text-faint">Vault · AI news, tools and papers</p>
       </div>
     </div>
   );

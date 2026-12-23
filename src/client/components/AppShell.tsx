@@ -15,7 +15,7 @@ function toggleTheme() {
   const root = document.documentElement;
   const next = root.dataset.theme === 'light' ? 'dark' : 'light';
   root.dataset.theme = next;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#f3f2ef' : '#0c0c0c');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#f1f7fc' : '#0c0c0c');
   try {
     window.localStorage.setItem('vault:theme', next);
   } catch {

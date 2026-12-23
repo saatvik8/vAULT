@@ -87,15 +87,15 @@ export function TodayPage() {
 
   return (
     <>
-      {/* The hero is always dark, in both themes, so the artwork and type keep their contrast. */}
-      <section data-theme="dark" aria-labelledby="hero-title" className="relative -mt-14 overflow-hidden bg-bg text-ink">
+      {/* Type sits in the open sky; the scenery follows the theme (see HeroArt). */}
+      <section aria-labelledby="hero-title" className="relative -mt-14 overflow-hidden bg-bg text-ink">
         <HeroArt />
-        <div className="rise relative mx-auto flex min-h-[34rem] max-w-[1280px] flex-col justify-end px-5 pb-12 pt-32 md:min-h-[min(46rem,82vh)] md:px-10 md:pb-16">
-          <p className="label text-accent">{today}</p>
+        <div className="rise relative mx-auto min-h-[41rem] max-w-[1280px] px-5 pb-56 pt-28 md:min-h-[min(50rem,92vh)] md:px-10 md:pb-72 md:pt-32">
+          <p className="label text-ink">{today}</p>
           <h1 id="hero-title" className="display mt-5 max-w-3xl text-[2.125rem] leading-[1.08] sm:text-5xl md:text-6xl">
             The field, in a minute
           </h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-ink/75 md:text-lg">
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-ink/85 md:text-lg">
             What happened, what’s new to try, and what’s worth reading in AI today. Save anything to your vault and come back to it.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">

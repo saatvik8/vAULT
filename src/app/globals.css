@@ -17,20 +17,58 @@
   --on-accent: #160a03;
   --ok: #7ad69b;
   --bad: #ff8a75;
+
+  /* Hero scenery: ember dusk. */
+  --scene-sky-1: #0c0f12;
+  --scene-sky-2: #191a1c;
+  --scene-sky-3: #4b2c22;
+  --scene-sky-4: #b4562a;
+  --scene-sky-5: #ff9a55;
+  --scene-cloud: #e07a45;
+  --scene-sun: #ff8a3d;
+  --scene-disc: #ffd2a1;
+  --scene-far: #7a3a24;
+  --scene-far-mist: #b3592f;
+  --scene-near: #2b1914;
+  --scene-water-1: #c5642f;
+  --scene-water-2: #4a271b;
+  --scene-water-3: #0c0c0c;
+  --scene-glint: #ff9a55;
+  --scene-reed-far: #22130f;
+  --scene-reed: #070606;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #f3f2ef;
-  --surface: #e8e6e1;
-  --line: #d0cdc6;
-  --ink: #141414;
-  --muted: #555555;
-  --faint: #6a6a6a;
-  --accent: #b4450a;
-  --on-accent: #fff8f2;
-  --ok: #1c6f3e;
+  --bg: #f1f7fc;
+  --surface: #e2edf7;
+  --line: #bdd1e3;
+  --ink: #0f1a26;
+  --muted: #405468;
+  --faint: #52667a;
+  --accent: #17609f;
+  --on-accent: #f5faff;
+  --ok: #1a6a3b;
   --bad: #a8371c;
+
+  /* Hero scenery: light blue sunrise. */
+  --scene-sky-1: #8ec2ec;
+  --scene-sky-2: #b3d8f4;
+  --scene-sky-3: #d8eaf6;
+  --scene-sky-4: #fbe3cf;
+  --scene-sky-5: #ffcb9c;
+  --scene-cloud: #fff3ea;
+  --scene-sun: #ffd9a6;
+  --scene-disc: #fffaf0;
+  --scene-far: #9dbad6;
+  --scene-far-mist: #d5dbe4;
+  --scene-near: #58779a;
+  --scene-water-1: #f7d9c3;
+  --scene-water-2: #bcd9ee;
+  --scene-water-3: #f1f7fc;
+  --scene-glint: #ffffff;
+  --scene-reed-far: #3d5d80;
+  --scene-reed: #142a42;
 }
 
 @theme inline {
@@ -148,6 +186,19 @@
     text-transform: uppercase;
     letter-spacing: 0.01em;
     font-weight: 500;
+  }
+
+  /* The brand name keeps its own capitals: vAult. */
+  .wordmark {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+
+  /* The terminal cursor in the logo. */
+  .cursor-blink { animation: cursor-blink 1.2s steps(1) infinite; }
+  @keyframes cursor-blink {
+    50% { opacity: 0.35; }
   }
 
   @keyframes shimmer {

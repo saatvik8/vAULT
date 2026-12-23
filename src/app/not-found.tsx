@@ -9,7 +9,7 @@ export default function NotFound() {
   return (
     <Page>
       <div className="py-24">
-        <EmptyState title="Page not found" hint="That address doesn’t exist in Vault.">
+        <EmptyState title="Page not found" hint="That address doesn’t exist in vAult.">
           <Link href="/" className="label inline-flex h-9 items-center rounded-none bg-ink px-5 text-bg">
             Back to Today
           </Link>

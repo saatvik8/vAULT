@@ -123,7 +123,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
       data-search
       onClose={onClose}
       onClick={(e) => e.target === dialog.current && onClose()}
-      aria-label="Search Vault"
+      aria-label="Search vAult"
       className="m-0 mx-auto mt-[10vh] w-[min(40rem,calc(100vw-1.5rem))] max-w-none overflow-hidden rounded-none border border-line bg-bg p-0 shadow-2xl shadow-black/50"
     >
       <div className="pop flex max-h-[72vh] flex-col" onKeyDown={onKeyDown}>

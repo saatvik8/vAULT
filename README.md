@@ -1,4 +1,4 @@
-# Vault
+# vAult
 
 One place to keep up with AI: news, tools and papers, plus a personal library.
 
@@ -94,7 +94,7 @@ Cache lifetimes: news 10 minutes, tools and papers 30 minutes, partial results 5
 
 ## Design
 
-Dark, square-cornered and grid-ruled, with one ember accent. Tokens (colours, fonts) live at the top of `src/app/globals.css`; there is a light theme on `T`. Display type is Geist Pixel (class `display`); reading text is Geist Sans; metadata is Geist Mono (class `label`). The hero landscape and the dotted vault door on the login page are generated in `src/client/components/art.tsx` (SVG and canvas), so there are no image files to license or host.
+Square-cornered and grid-ruled. Dark is ember dusk with an orange accent; light is a pale blue sunrise with a blue accent. Tokens (colours, fonts) live at the top of `src/app/globals.css`; there is a light theme on `T`. Display type is Geist Pixel (class `display`); reading text is Geist Sans; metadata is Geist Mono (class `label`). The Today hero (a reed-fringed lake, one drawing recoloured by theme) and the green hills on the login page are generated as SVG in `src/client/components/art.tsx`. The one image file is the login logo, `public/vault-stamp.webp`.
 
 ## Accounts and My Vault storage
 

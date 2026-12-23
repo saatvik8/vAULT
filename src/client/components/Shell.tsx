@@ -22,12 +22,12 @@ export const NAV = [
 /** Shared look for the bordered cells in the header. */
 const cell = 'h-9 items-center gap-2 border border-line bg-surface/80 px-3 text-sm text-muted transition-colors duration-200 hover:border-faint hover:text-ink';
 
-export function Mark({ className = 'h-4 w-4' }: { className?: string }) {
+/** The vAult mark: a terminal prompt, with the cursor in the accent colour. */
+export function Mark({ className = 'h-4 w-4', blink = false }: { className?: string; blink?: boolean }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" className={className} fill="none" strokeWidth="1.6">
-      <rect x="1.5" y="1.5" width="17" height="17" className="stroke-current" />
-      <circle cx="10" cy="10" r="4" className="stroke-accent" />
-      <path d="M10 10L15 5" className="stroke-accent" />
+    <svg aria-hidden="true" viewBox="0 0 20 20" className={className} fill="none" strokeWidth="2.2">
+      <path d="M2.5 4L8.5 10L2.5 16" className="stroke-current" />
+      <path d="M10 16H18" className={`stroke-accent ${blink ? 'cursor-blink' : ''}`} />
     </svg>
   );
 }
@@ -89,9 +89,9 @@ export function StatusBadge() {
 
 function Wordmark() {
   return (
-    <Link href="/" aria-label="Vault, home" className="inline-flex h-9 items-center gap-2 border border-line bg-surface/80 px-3 text-ink transition-colors duration-200 hover:border-faint">
-      <Mark />
-      <span className="display text-base leading-none">Vault</span>
+    <Link href="/" aria-label="vAult, home" className="inline-flex h-9 items-center gap-2 border border-line bg-surface/80 px-3 text-ink transition-colors duration-200 hover:border-faint">
+      <Mark blink className="h-[1.125rem] w-[1.125rem]" />
+      <span className="wordmark text-lg leading-none">vAult</span>
     </Link>
   );
 }
@@ -275,8 +275,8 @@ export function Footer() {
     <footer className="mt-24 border-t border-line">
       <div className="mx-auto grid max-w-[1280px] gap-10 px-5 py-12 md:grid-cols-12 md:px-10">
         <div className="md:col-span-5">
-          <p className="display flex items-center gap-2.5 text-2xl">
-            <Mark className="h-5 w-5" /> Vault
+          <p className="wordmark flex items-center gap-2.5 text-2xl">
+            <Mark className="h-5 w-5" /> vAult
           </p>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted">
             One place to keep up with AI: what happened, what’s new to try, and what’s worth reading. Every item links to its original source.
