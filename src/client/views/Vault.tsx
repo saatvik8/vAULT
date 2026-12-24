@@ -237,8 +237,9 @@ export function VaultPage() {
   const collectionName = collections.find((c) => c.id === collection)?.name;
 
   return (
-    <Page>
+    <>
       <PageHeader
+        art="vault"
         eyebrow="05 · My Vault"
         title={collectionName ?? 'My Vault'}
         intro={
@@ -247,58 +248,59 @@ export function VaultPage() {
             : 'Your saved tools, stories and papers. Stored in this browser only; log in to keep them in an account.'
         }
       >
-        <p className="label shrink-0 text-faint">
+        <p className="label shrink-0 px-1 text-muted">
           {items.length} saved · {collections.length} {collections.length === 1 ? 'collection' : 'collections'}
         </p>
       </PageHeader>
+      <Page>
+        <div className="lg:grid lg:grid-cols-[16rem_1fr] lg:gap-14">
+          <Collections active={collection} onSelect={(id) => setQuery({ collection: id })} />
 
-      <div className="lg:grid lg:grid-cols-[16rem_1fr] lg:gap-14">
-        <Collections active={collection} onSelect={(id) => setQuery({ collection: id })} />
-
-        <div className="min-w-0">
-          <div role="group" aria-label="Filter by type" className="flex flex-wrap gap-2 border-b border-line py-4 lg:pt-8">
-            <Chip active={!kind} onClick={() => setQuery({ kind: null })}>
-              All types
-            </Chip>
-            {KINDS.map((k) => (
-              <Chip key={k} active={kind === k} onClick={() => setQuery({ kind: kind === k ? null : k })}>
-                {KIND_PLURAL[k]}
+          <div className="min-w-0">
+            <div role="group" aria-label="Filter by type" className="flex flex-wrap gap-2 border-b border-line py-4 lg:pt-8">
+              <Chip active={!kind} onClick={() => setQuery({ kind: null })}>
+                All types
               </Chip>
-            ))}
-          </div>
-
-          {!ready ? null : items.length === 0 ? (
-            <EmptyState title="Your vault is empty" hint="Use the Save button on any tool, story or paper and it will appear here, ready for notes and collections.">
-              <span className="flex flex-wrap justify-center gap-2">
-                {[
-                  ['/tools', 'Browse tools'],
-                  ['/news', 'Read news'],
-                  ['/papers', 'Find papers'],
-                ].map(([href, label]) => (
-                  <Link key={href} href={href} className="label inline-flex h-9 items-center rounded-none border border-line px-4 text-muted transition-colors hover:border-faint hover:text-ink">
-                    {label}
-                  </Link>
-                ))}
-              </span>
-            </EmptyState>
-          ) : visible.length === 0 ? (
-            <EmptyState
-              title="Nothing here yet"
-              hint={collection ? 'This collection has no items of this type. Add items to it from “Everything” using the collection chips on each item.' : 'No saved items of this type.'}
-            >
-              <Chip active={false} onClick={() => setQuery({ kind: null, collection: null })}>
-                Show everything
-              </Chip>
-            </EmptyState>
-          ) : (
-            <ul>
-              {visible.map((item, i) => (
-                <SavedRow key={item.key} item={item} index={i} now={now} />
+              {KINDS.map((k) => (
+                <Chip key={k} active={kind === k} onClick={() => setQuery({ kind: kind === k ? null : k })}>
+                  {KIND_PLURAL[k]}
+                </Chip>
               ))}
-            </ul>
-          )}
+            </div>
+
+            {!ready ? null : items.length === 0 ? (
+              <EmptyState title="Your vault is empty" hint="Use the Save button on any tool, story or paper and it will appear here, ready for notes and collections.">
+                <span className="flex flex-wrap justify-center gap-2">
+                  {[
+                    ['/tools', 'Browse tools'],
+                    ['/news', 'Read news'],
+                    ['/papers', 'Find papers'],
+                  ].map(([href, label]) => (
+                    <Link key={href} href={href} className="label inline-flex h-9 items-center rounded-none border border-line px-4 text-muted transition-colors hover:border-faint hover:text-ink">
+                      {label}
+                    </Link>
+                  ))}
+                </span>
+              </EmptyState>
+            ) : visible.length === 0 ? (
+              <EmptyState
+                title="Nothing here yet"
+                hint={collection ? 'This collection has no items of this type. Add items to it from “Everything” using the collection chips on each item.' : 'No saved items of this type.'}
+              >
+                <Chip active={false} onClick={() => setQuery({ kind: null, collection: null })}>
+                  Show everything
+                </Chip>
+              </EmptyState>
+            ) : (
+              <ul>
+                {visible.map((item, i) => (
+                  <SavedRow key={item.key} item={item} index={i} now={now} />
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
-      </div>
-    </Page>
+      </Page>
+    </>
   );
 }

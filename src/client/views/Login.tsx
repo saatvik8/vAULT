@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth';
-import { HillsArt } from '../components/art';
+import { VerandaArt } from '../components/art';
 import { Link, useNavigate } from '../router';
 
 const field =
@@ -34,7 +34,7 @@ export function LoginPage() {
     // Always dark, in both themes: the panel belongs to the black frame around the scenery.
     <div data-theme="dark" className="flex min-h-dvh bg-bg p-2.5 text-ink sm:p-4">
       <div className="relative flex flex-1 items-center justify-center overflow-hidden border-2 border-line px-3 py-16 sm:border-4 sm:px-8 lg:justify-start lg:px-14 lg:py-10">
-        <HillsArt />
+        <VerandaArt />
 
         <div className="rise relative w-full max-w-[26rem] border border-line bg-bg px-6 py-7 shadow-2xl shadow-black/40 sm:px-9 sm:py-8">
           <Link href="/" className="label inline-flex items-center gap-2 text-muted transition-colors hover:text-ink">

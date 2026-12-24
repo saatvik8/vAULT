@@ -17,6 +17,22 @@ export function queryNews(items: NewsItem[], opts: { topic?: Topic | null; sort?
   );
 }
 
+/** Merge sources: when HN discussed a publisher's story, keep the publisher item and attach the HN signal. */
+export function mergeNews(all: NewsItem[], limit = 250): NewsItem[] {
+  const byId = new Map<string, NewsItem>();
+  for (const item of all) {
+    const existing = byId.get(item.id);
+    if (!existing) {
+      byId.set(item.id, item);
+      continue;
+    }
+    const publisher = existing.sourceId !== 'hn' ? existing : item.sourceId !== 'hn' ? item : existing;
+    const hn = existing.sourceId === 'hn' ? existing : item.sourceId === 'hn' ? item : undefined;
+    byId.set(item.id, hn ? { ...publisher, points: hn.points, comments: hn.comments, discussionUrl: hn.discussionUrl } : publisher);
+  }
+  return [...byId.values()].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, limit);
+}
+
 export type ToolView = 'popular' | 'new';
 
 export function queryTools(

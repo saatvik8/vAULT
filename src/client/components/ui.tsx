@@ -6,6 +6,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { timeAgo, fullDate } from '../../lib/text';
 import type { FeedMeta } from '../../lib/types';
 import type { FeedState } from '../api';
+import { BannerArt, type BannerName } from './art';
 import { useVault } from '../vault/store';
 import type { NewSavedItem } from '../vault/repository';
 
@@ -134,16 +135,20 @@ export function Signal({ points, comments, href, unit = 'points' }: { points?: n
   );
 }
 
-export function PageHeader({ eyebrow, title, intro, children }: { eyebrow: string; title: string; intro: string; children?: ReactNode }) {
+/** Page title over its own strip of scenery. Full width, so render it outside <Page>. */
+export function PageHeader({ art, eyebrow, title, intro, children }: { art: BannerName; eyebrow: string; title: string; intro: string; children?: ReactNode }) {
   return (
-    <header className="rise border-b border-line pb-8 pt-12 md:pb-10 md:pt-20">
-      <p className="label text-accent">{eyebrow}</p>
-      <div className="mt-4 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="display text-4xl leading-none md:text-6xl">{title}</h1>
-          <p className="mt-4 max-w-xl text-[0.9375rem] leading-relaxed text-muted">{intro}</p>
+    <header className="relative -mt-14 overflow-hidden border-b border-line bg-bg">
+      <BannerArt name={art} />
+      <div className="rise relative mx-auto flex max-w-[1280px] flex-col justify-end px-5 pb-8 pt-28 md:min-h-[26rem] md:px-10 md:pb-10 md:pt-32">
+        <p className="label text-ink">{eyebrow}</p>
+        <div className="mt-4 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h1 className="display text-4xl leading-none md:text-6xl">{title}</h1>
+            <p className="mt-4 max-w-xl text-[0.9375rem] leading-relaxed text-ink/90">{intro}</p>
+          </div>
+          {children && <div className="shrink-0 self-start border border-line bg-bg/90 p-2 md:self-auto">{children}</div>}
         </div>
-        {children}
       </div>
     </header>
   );
@@ -152,8 +157,8 @@ export function PageHeader({ eyebrow, title, intro, children }: { eyebrow: strin
 export function Updated({ meta, state }: { meta?: FeedMeta; state: Pick<FeedState<unknown>, 'refreshing' | 'reload' | 'loading'> }) {
   const now = useNow();
   return (
-    <div className="flex shrink-0 items-center gap-3">
-      <p className="label text-faint" aria-live="polite">
+    <div className="flex shrink-0 flex-wrap items-center gap-3">
+      <p className="label pl-1 text-muted" aria-live="polite">
         {state.loading || state.refreshing ? 'Updating…' : meta ? `Updated ${timeAgo(meta.fetchedAt, now)}` : ''}
       </p>
       <button

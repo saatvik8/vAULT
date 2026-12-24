@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { CustomSource } from '../../lib/types';
 import { useAuth } from '../auth';
 import {
   ApiVaultRepository,
@@ -29,10 +30,15 @@ interface VaultContextValue extends VaultState {
   createCollection(name: string): Promise<Collection | null>;
   renameCollection(id: string, name: string): void;
   deleteCollection(id: string): void;
+  /** Resolves to true once the source is stored. */
+  addSource(source: Omit<CustomSource, 'id' | 'addedAt'>): Promise<boolean>;
+  setSourceAiOnly(id: string, aiOnly: boolean): void;
+  removeSource(id: string): void;
 }
 
 const VaultContext = createContext<VaultContextValue | null>(null);
-const EMPTY: VaultState = { items: [], collections: [] };
+const EMPTY: VaultState = { items: [], collections: [], sources: [] };
+const isEmpty = (s: VaultState) => s.items.length + s.collections.length + s.sources.length === 0;
 const localRepository = new LocalStorageVaultRepository();
 
 export function VaultProvider({ children }: { children: ReactNode }) {
@@ -62,9 +68,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       try {
         let loaded = await repository.getState();
         // First sign-in on this browser: carry the guest library into the empty account.
-        if (userId && loaded.items.length === 0 && loaded.collections.length === 0) {
+        if (userId && isEmpty(loaded)) {
           const guest = await localRepository.getState();
-          if (guest.items.length > 0 || guest.collections.length > 0) {
+          if (!isEmpty(guest)) {
             await repository.replaceState(guest);
             loaded = guest;
           }
@@ -123,6 +129,18 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       },
       renameCollection: (id, name) => run(repository.renameCollection(id, name)),
       deleteCollection: (id) => run(repository.deleteCollection(id)),
+      addSource: async (source) => {
+        try {
+          await repository.addSource(source);
+          await refresh();
+          return true;
+        } catch (err) {
+          setError((err as Error).message);
+          return false;
+        }
+      },
+      setSourceAiOnly: (id, aiOnly) => run(repository.updateSource(id, { aiOnly })),
+      removeSource: (id) => run(repository.removeSource(id)),
     };
   }, [state, ready, error, userId, repository, refresh]);
 

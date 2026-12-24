@@ -1,9 +1,9 @@
 // One place for outbound requests: timeout, identifying User-Agent, uniform errors.
 
 const TIMEOUT_MS = 8000;
-const USER_AGENT = `Vault/0.1 (AI news reader; ${process.env.VAULT_CONTACT ?? 'contact not set'})`;
+export const USER_AGENT = `Vault/0.1 (AI news reader; ${process.env.VAULT_CONTACT ?? 'contact not set'})`;
 
-function target(url: string): string {
+export function target(url: string): string {
   // Test hook: VAULT_UPSTREAM_REWRITE=http://127.0.0.1:4999 sends every request to a
   // local mock as /<host>/<path>. Never set this in production.
   const base = process.env.VAULT_UPSTREAM_REWRITE;

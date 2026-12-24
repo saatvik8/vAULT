@@ -29,12 +29,13 @@ Environment variables (all optional; put them in `.env.local`):
 | Route | Purpose |
 |---|---|
 | `/` | Today: top stories, new tools, trending papers |
-| `/news` | Topic filter, newest / most discussed |
+| `/news` | Topic filter, newest / most discussed, your own sources |
 | `/tools` | Category browse, search, pricing filter, Popular / Newly added |
 | `/papers` | Trending / Latest |
 | `/vault` | Saved items, collections, notes |
 | `/login` | Log in, sign up, or continue as a guest |
 | `/api/news`, `/api/tools`, `/api/papers`, `/api/search`, `/api/status` | Feed API |
+| `/api/sources/find`, `/api/sources/stories` | Find a site's feed; read a reader's own sources |
 | `/api/auth/register`, `/login`, `/logout`, `/me`; `/api/vault` | Accounts and the signed-in user's library |
 
 Keyboard: `K` or `/` search (also Ctrl/Cmd+K), `1`–`5` sections, `R` refresh, `T` theme, `Esc` close.
@@ -49,7 +50,7 @@ src/
   api/handlers.ts      feed API logic as (Request) => Response; route files re-export these
   api/auth.ts          account and library endpoints, same shape
   client/
-    components/        AppShell (shortcuts, search, theme), Shell (header, footer), cards, ui, art (generated artwork)
+    components/        AppShell (shortcuts, search, theme), Shell (header, footer), cards, ui, art (pixel art)
     auth.tsx           signed-in state (AuthProvider, useAuth)
     views/             Today, News, Tools, Papers, Vault, Login (client components)
     vault/             repository interface, browser and account implementations, React store
@@ -83,6 +84,12 @@ Every feed returns `{ items, meta: { fetchedAt, mode, sources[] } }`. `mode` is 
 
 Cache lifetimes: news 10 minutes, tools and papers 30 minutes, partial results 5 minutes, sample fallback 1 minute. API responses also carry `Cache-Control: max-age=60`. The cache and the login rate limiter are per server process; on serverless hosting each instance has its own, so use a shared store (Redis/KV) behind the same `cached()` function if that matters.
 
+### Custom sources
+
+Readers can add up to 20 feeds from the News page. They paste a site or feed address; `src/lib/sources/custom.ts` uses the feed itself, one the page advertises, or a common path such as `/feed`. Each source has an "AI only" switch. Its stories (last 90 days) are merged into News, Today and search for that reader only. The list is stored with their library: in the browser for guests, in the account when signed in.
+
+These addresses are untrusted, so they are fetched through `src/lib/public-fetch.ts`, which refuses private and local network addresses (checked on every redirect) and limits time and size. The two endpoints are also rate limited.
+
 ### Sources
 
 | Area | Source | Key needed |
@@ -94,7 +101,20 @@ Cache lifetimes: news 10 minutes, tools and papers 30 minutes, partial results 5
 
 ## Design
 
-Square-cornered and grid-ruled. Dark is ember dusk with an orange accent; light is a pale blue sunrise with a blue accent. Tokens (colours, fonts) live at the top of `src/app/globals.css`; there is a light theme on `T`. Display type is Geist Pixel (class `display`); reading text is Geist Sans; metadata is Geist Mono (class `label`). The Today hero (a reed-fringed lake, one drawing recoloured by theme) and the green hills on the login page are generated as SVG in `src/client/components/art.tsx`. The one image file is the login logo, `public/vault-stamp.webp`.
+Square-cornered and grid-ruled. Dark is snowy dusk with an orange accent; light is a sunrise meadow with a blue accent. Tokens (colours, fonts) live at the top of `src/app/globals.css`. Display type is Geist Pixel (class `display`); reading text is Geist Sans; metadata is Geist Mono (class `label`). The sun or moon in the header switches theme, as does `T`. The login logo is `public/vault-stamp.webp`.
+
+### Pixel art
+
+Every scene is an original, looping pixel drawing in `public/art`, with a `-still` version for people who prefer reduced motion. `src/client/components/art.tsx` places them.
+
+| Where | Dark | Light |
+|---|---|---|
+| Today hero | Mountain town at dusk | Oak at sunrise |
+| News, Tools, Papers, My Vault banners | Night | Morning |
+| Today, under the news | Back lane in the rain | Back lane in the sun |
+| Login | Cat asleep on a veranda | Same |
+
+The Python scripts in `scripts/pixel-art` draw them (needed only to change the art, not to run the site): `pip install numpy pillow`, then `python scripts/pixel-art/build.py`, or add a name such as `news-dark` to redraw one.
 
 ## Accounts and My Vault storage
 

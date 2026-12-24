@@ -32,6 +32,23 @@ export function Mark({ className = 'h-4 w-4', blink = false }: { className?: str
   );
 }
 
+/** Pixel sun and moon. CSS shows the one for the current theme (see .sky-icon). */
+export function SkyIcon() {
+  return (
+    <span aria-hidden="true" className="sky-icon">
+      <svg className="moon" viewBox="0 0 16 16" shapeRendering="crispEdges" fill="#ffe2a3">
+        <path d="M6 1h3v1H8v1H7v2H6v4h1v2h2v1h4v-1h1v1h-1v1h-1v1h-2v1H6v-1H4v-1H3v-1H2v-2H1V6h1V4h1V3h1V2h2z" />
+        <path d="M11 2h1v1h1v1h-1v1h-1V4h-1V3h1zM13 7h1v1h-1z" fill="#ffffff" />
+      </svg>
+      <svg className="sun" viewBox="0 0 16 16" shapeRendering="crispEdges" fill="#e58a1f">
+        <path d="M7 0h2v2H7zM7 14h2v2H7zM0 7h2v2H0zM14 7h2v2h-2zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2z" />
+        <path d="M6 4h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4V6h1V5h1z" fill="#f6ab35" />
+        <path d="M6 5h3v1H7v2H6V7H5V6h1z" fill="#ffe08a" />
+      </svg>
+    </span>
+  );
+}
+
 function Clock() {
   const now = useNow(1000);
   // Rendered after mount: the server doesn't know the reader's time zone.
@@ -186,8 +203,8 @@ function MobileMenu({ open, onClose, onSearch, onTheme }: { open: boolean; onClo
         <div className="flex items-center justify-between gap-3">
           <StatusBadge />
           <div className="flex gap-2">
-            <button type="button" onClick={onTheme} className="label h-10 border border-line px-4 text-muted">
-              Theme
+            <button type="button" onClick={onTheme} className="label inline-flex h-10 items-center gap-2 border border-line px-4 text-muted">
+              <SkyIcon /> Theme
             </button>
             <button
               type="button"
@@ -249,8 +266,8 @@ export function Header({ onSearch, onTheme }: { onSearch: () => void; onTheme: (
           <button type="button" onClick={onSearch} aria-keyshortcuts="K" className={`inline-flex ${cell} pr-2`}>
             Search <Kbd>K</Kbd>
           </button>
-          <button type="button" onClick={onTheme} aria-keyshortcuts="T" aria-label="Switch colour theme" className={`hidden md:inline-flex ${cell} !px-2`}>
-            <Kbd>T</Kbd>
+          <button type="button" onClick={onTheme} aria-keyshortcuts="T" aria-label="Switch between light and dark theme" title="Switch theme (T)" className={`hidden md:inline-flex ${cell} !px-2`}>
+            <SkyIcon />
           </button>
           <Account />
           <button type="button" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-expanded={menu} className="label h-9 border border-line bg-surface/80 px-3 text-ink md:hidden">

@@ -4,9 +4,10 @@
 // vault locally. Arrow keys move, Enter opens, Esc closes.
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { matches, tokenize } from '../../lib/query';
+import { matches, searchAll, tokenize } from '../../lib/query';
 import type { SearchResults } from '../../lib/types';
 import { getJson } from '../api';
+import { useCustomNews } from '../news';
 import { useNavigate } from '../router';
 import { useVault } from '../vault/store';
 import { NAV } from './Shell';
@@ -29,6 +30,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [active, setActive] = useState(0);
   const vault = useVault();
+  const custom = useCustomNews();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -82,13 +84,16 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
       .slice(0, 5)
       .map((i) => ({ id: `vault-${i.key}`, group: 'My Vault', title: i.title, meta: i.note ? `Note: ${i.note}` : i.subtitle, href: '/vault', external: false }));
     if (!results) return saved;
+    // The server doesn't know this reader's own sources, so search those here.
+    const known = new Set(results.news.map((n) => n.id));
+    const own = searchAll(term, { news: custom.feed?.items ?? [], tools: [], papers: [] }, 4).news.filter((n) => !known.has(n.id));
     return [
       ...saved,
-      ...results.news.map((n) => ({ id: `news-${n.id}`, group: 'News', title: n.title, meta: n.source + (n.sample ? ' · sample' : ''), href: n.url || '/news', external: !!n.url })),
+      ...[...results.news, ...own].map((n) => ({ id: `news-${n.id}`, group: 'News', title: n.title, meta: n.source + (n.sample ? ' · sample' : ''), href: n.url || '/news', external: !!n.url })),
       ...results.tools.map((t) => ({ id: `tool-${t.id}`, group: 'Tools', title: t.name, meta: t.tagline + (t.sample ? ' · sample' : ''), href: t.url || '/tools?view=new', external: !!t.url })),
       ...results.papers.map((p) => ({ id: `paper-${p.id}`, group: 'Papers', title: p.title, meta: p.authors.slice(0, 2).join(', ') + (p.sample ? ' · sample' : ''), href: p.absUrl || '/papers', external: !!p.absUrl })),
     ];
-  }, [q, results, vault.items]);
+  }, [q, results, vault.items, custom.feed]);
 
   useEffect(() => setActive(0), [options.length, q]);
   useEffect(() => {

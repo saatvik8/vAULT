@@ -3,6 +3,7 @@
 
 import { classifyTopics, isAboutAI } from '../classify';
 import { fetchText } from '../http';
+import { mergeNews } from '../query';
 import { excerpt, hashId, normalizeUrl, stripHtml } from '../text';
 import type { Feed, NewsItem } from '../types';
 import { parseFeed } from '../xml';
@@ -32,8 +33,8 @@ export const RSS_SOURCES: RssSource[] = [
 const MAX_AGE_DAYS = 14;
 const HN_TERMS = ['AI', 'LLM', 'GPT', 'OpenAI', 'Anthropic', 'Claude', 'Gemini'];
 
-export function rssToNews(xml: string, source: Pick<RssSource, 'id' | 'name' | 'aiOnly'>): NewsItem[] {
-  const cutoff = Date.now() - MAX_AGE_DAYS * 86400_000;
+export function rssToNews(xml: string, source: Pick<RssSource, 'id' | 'name' | 'aiOnly'>, maxAgeDays = MAX_AGE_DAYS): NewsItem[] {
+  const cutoff = Date.now() - maxAgeDays * 86400_000;
   const items: NewsItem[] = [];
   for (const entry of parseFeed(xml)) {
     if (!entry.title || !entry.link || !entry.date) continue;
@@ -78,22 +79,6 @@ async function loadHn(): Promise<NewsItem[]> {
     });
   }
   return items;
-}
-
-/** Merge sources: when HN discussed a publisher's story, keep the publisher item and attach the HN signal. */
-export function mergeNews(all: NewsItem[]): NewsItem[] {
-  const byId = new Map<string, NewsItem>();
-  for (const item of all) {
-    const existing = byId.get(item.id);
-    if (!existing) {
-      byId.set(item.id, item);
-      continue;
-    }
-    const publisher = existing.sourceId !== 'hn' ? existing : item.sourceId !== 'hn' ? item : existing;
-    const hn = existing.sourceId === 'hn' ? existing : item.sourceId === 'hn' ? item : undefined;
-    byId.set(item.id, hn ? { ...publisher, points: hn.points, comments: hn.comments, discussionUrl: hn.discussionUrl } : publisher);
-  }
-  return [...byId.values()].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 250);
 }
 
 export async function loadNews(): Promise<Feed<NewsItem>> {

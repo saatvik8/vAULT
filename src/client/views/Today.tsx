@@ -5,9 +5,10 @@ import { discussion, queryPapers, queryTools } from '../../lib/query';
 import type { Feed, NewsItem, Paper, Tool } from '../../lib/types';
 import { useFeed, type FeedState } from '../api';
 import { NewsBrief, PaperBrief, ToolBrief } from '../components/cards';
-import { HeroArt } from '../components/art';
+import { HeroArt, LaneArt } from '../components/art';
 import { Page, useStatus } from '../components/Shell';
 import { EmptyState, FeedBody, FeedNotice, useNow } from '../components/ui';
+import { useNews } from '../news';
 import { Link } from '../router';
 
 /** Most-discussed stories from the last 36 hours, topped up with the newest. */
@@ -66,7 +67,7 @@ function SourceStrip() {
 }
 
 export function TodayPage() {
-  const news = useFeed<Feed<NewsItem>>('/api/news');
+  const news = useNews();
   const tools = useFeed<Feed<Tool>>('/api/tools');
   const papers = useFeed<Feed<Paper>>('/api/papers');
   const now = useNow();
@@ -114,7 +115,7 @@ export function TodayPage() {
         {sample && worstMeta && <FeedNotice meta={worstMeta} hasSample />}
         <div className="h-14 md:h-20" />
   <div className="grid gap-x-14 gap-y-14 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        <div className="flex flex-col lg:col-span-7">
           <Section number="01" title="What happened" href="/news" linkLabel="All news" state={news} rows={5}>
             {() =>
               stories.length ? (
@@ -128,6 +129,10 @@ export function TodayPage() {
               )
             }
           </Section>
+          {/* Fills whatever height the right-hand column leaves under the news. */}
+          <div className="relative mt-10 h-72 overflow-hidden border border-line bg-surface sm:h-96 lg:h-auto lg:min-h-80 lg:flex-1">
+            <LaneArt />
+          </div>
         </div>
 
         <div className="space-y-14 lg:col-span-5">

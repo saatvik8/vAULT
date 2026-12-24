@@ -18,24 +18,6 @@
   --ok: #7ad69b;
   --bad: #ff8a75;
 
-  /* Hero scenery: ember dusk. */
-  --scene-sky-1: #0c0f12;
-  --scene-sky-2: #191a1c;
-  --scene-sky-3: #4b2c22;
-  --scene-sky-4: #b4562a;
-  --scene-sky-5: #ff9a55;
-  --scene-cloud: #e07a45;
-  --scene-sun: #ff8a3d;
-  --scene-disc: #ffd2a1;
-  --scene-far: #7a3a24;
-  --scene-far-mist: #b3592f;
-  --scene-near: #2b1914;
-  --scene-water-1: #c5642f;
-  --scene-water-2: #4a271b;
-  --scene-water-3: #0c0c0c;
-  --scene-glint: #ff9a55;
-  --scene-reed-far: #22130f;
-  --scene-reed: #070606;
 }
 
 [data-theme="light"] {
@@ -51,24 +33,6 @@
   --ok: #1a6a3b;
   --bad: #a8371c;
 
-  /* Hero scenery: light blue sunrise. */
-  --scene-sky-1: #8ec2ec;
-  --scene-sky-2: #b3d8f4;
-  --scene-sky-3: #d8eaf6;
-  --scene-sky-4: #fbe3cf;
-  --scene-sky-5: #ffcb9c;
-  --scene-cloud: #fff3ea;
-  --scene-sun: #ffd9a6;
-  --scene-disc: #fffaf0;
-  --scene-far: #9dbad6;
-  --scene-far-mist: #d5dbe4;
-  --scene-near: #58779a;
-  --scene-water-1: #f7d9c3;
-  --scene-water-2: #bcd9ee;
-  --scene-water-3: #f1f7fc;
-  --scene-glint: #ffffff;
-  --scene-reed-far: #3d5d80;
-  --scene-reed: #142a42;
 }
 
 @theme inline {
@@ -124,6 +88,33 @@
 }
 
 @layer components {
+  /* Pixel art: scaled up with hard edges, and one drawing per theme. */
+  .pixel { image-rendering: pixelated; user-select: none; }
+  .only-light, html[data-theme="light"] .only-dark { display: none; }
+  html[data-theme="light"] .only-light { display: block; }
+
+  /* Keep type readable over the scenery: strongest where the text sits. */
+  .hero-scrim {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 62%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 52%, transparent 74%);
+  }
+  .banner-scrim {
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+  }
+  @media (min-width: 48rem) {
+    .hero-scrim {
+      background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 50%, transparent) 0%, color-mix(in srgb, var(--bg) 34%, transparent) 38%, transparent 60%);
+    }
+    .banner-scrim {
+      background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 78%, transparent) 0%, color-mix(in srgb, var(--bg) 66%, transparent) 36%, transparent 62%);
+    }
+  }
+
+  /* Theme switch: the sun or moon that is out now; the other waits below the horizon. */
+  .sky-icon { display: grid; overflow: hidden; width: 1.25rem; height: 1.25rem; }
+  .sky-icon > svg { grid-area: 1 / 1; width: 100%; height: 100%; transition: transform 0.45s var(--ease-out-soft), opacity 0.3s; }
+  .sky-icon > .sun, html[data-theme="light"] .sky-icon > .moon { transform: translateY(110%) rotate(40deg); opacity: 0; }
+  html[data-theme="light"] .sky-icon > .sun { transform: none; opacity: 1; }
+
   /* Uppercase mono label used for metadata, section markers and hints. */
   .label {
     font-family: var(--font-mono);

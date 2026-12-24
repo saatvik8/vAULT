@@ -2,68 +2,8 @@
 
 import { createToken, currentUser, DUMMY_HASH, hashPassword, sessionCookie, verifyPassword } from '../lib/auth/session';
 import { getStore } from '../lib/auth/store';
-
-type Handler = (req: Request) => Promise<Response>;
-
-function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
-  });
-}
-
-/** Browsers send Origin on cross-site POST/PUT; reject when it isn't this site. */
-function sameOrigin(req: Request): boolean {
-  const origin = req.headers.get('origin');
-  if (!origin) return true;
-  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
-
-function guard(handler: Handler): Handler {
-  return async (req) => {
-    try {
-      if (req.method !== 'GET' && !sameOrigin(req)) return json({ error: 'Cross-site request refused.' }, 403);
-      return await handler(req);
-    } catch (err) {
-      console.error('[api]', new URL(req.url).pathname, err);
-      return json({ error: 'Something went wrong. Try again.' }, 500);
-    }
-  };
-}
-
-async function body(req: Request, maxBytes: number): Promise<Record<string, unknown> | null> {
-  const text = await req.text();
-  if (text.length > maxBytes) return null;
-  try {
-    const parsed = JSON.parse(text) as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
-}
-
-/* ── Rate limiting (per process; use a shared store when running several instances) ── */
-
-const attempts = new Map<string, { count: number; reset: number }>();
-const WINDOW_MS = 15 * 60_000;
-
-function limited(key: string, max: number): boolean {
-  const now = Date.now();
-  if (attempts.size > 5000) for (const [k, v] of attempts) if (v.reset < now) attempts.delete(k);
-  const entry = attempts.get(key);
-  if (!entry || entry.reset < now) {
-    attempts.set(key, { count: 1, reset: now + WINDOW_MS });
-    return false;
-  }
-  return ++entry.count > max;
-}
-
-const clientIp = (req: Request) => (req.headers.get('x-forwarded-for') ?? 'local').split(',')[0].trim();
+import { MAX_SOURCES } from '../lib/types';
+import { body, clientIp, guard, json, limited, type Handler } from './request';
 
 function credentials(data: Record<string, unknown> | null): { email: string; password: string } | null {
   if (!data || typeof data.email !== 'string' || typeof data.password !== 'string') return null;
@@ -126,13 +66,22 @@ function cleanVault(data: Record<string, unknown> | null) {
     if (!Array.isArray(i.collectionIds) || i.collectionIds.length > 200 || !i.collectionIds.every((c) => str(c, 64))) return null;
     items.push({ key: i.key, kind: i.kind, id: i.id, title: i.title, url: i.url, subtitle: i.subtitle, savedAt: i.savedAt, note: i.note, collectionIds: i.collectionIds });
   }
-  return { items, collections };
+  // Absent in libraries saved before custom sources existed.
+  const list = data.sources ?? [];
+  if (!Array.isArray(list) || list.length > MAX_SOURCES) return null;
+  const sources = [];
+  for (const s of list as Record<string, unknown>[]) {
+    if (!s || !str(s.id, 64) || !str(s.name, 60) || !str(s.url, 2000) || !str(s.addedAt, 40) || typeof s.aiOnly !== 'boolean') return null;
+    if (!/^https?:\/\//i.test(s.url)) return null;
+    sources.push({ id: s.id, name: s.name, url: s.url, aiOnly: s.aiOnly, addedAt: s.addedAt });
+  }
+  return { items, collections, sources };
 }
 
 export const getVault: Handler = guard(async (req) => {
   const user = await currentUser(req);
   if (!user) return json({ error: 'Log in to load your library.' }, 401);
-  return json((await getStore().getVault(user.id)) ?? { items: [], collections: [] });
+  return json((await getStore().getVault(user.id)) ?? { items: [], collections: [], sources: [] });
 });
 
 export const putVault: Handler = guard(async (req) => {

@@ -6,6 +6,8 @@
 // Both extend StateVaultRepository, which holds the editing logic, so a new backend
 // only has to implement `load` and `persist`.
 
+import type { CustomSource } from '../../lib/types';
+
 export type SavedKind = 'news' | 'tool' | 'paper';
 
 export interface SavedItem {
@@ -31,6 +33,8 @@ export interface Collection {
 export interface VaultState {
   items: SavedItem[];
   collections: Collection[];
+  /** News feeds the reader added. */
+  sources: CustomSource[];
 }
 
 export type NewSavedItem = Omit<SavedItem, 'key' | 'savedAt' | 'note' | 'collectionIds'>;
@@ -45,13 +49,16 @@ export interface VaultRepository {
   createCollection(name: string): Promise<Collection>;
   renameCollection(id: string, name: string): Promise<void>;
   deleteCollection(id: string): Promise<void>;
+  addSource(source: Omit<CustomSource, 'id' | 'addedAt'>): Promise<void>;
+  updateSource(id: string, patch: Pick<CustomSource, 'aiOnly'>): Promise<void>;
+  removeSource(id: string): Promise<void>;
   /** Called when the data changes somewhere else (another tab, another device). */
   subscribe(onChange: () => void): () => void;
 }
 
 export const itemKey = (kind: SavedKind, id: string) => `${kind}:${id}`;
 
-const EMPTY: VaultState = { items: [], collections: [] };
+const EMPTY: VaultState = { items: [], collections: [], sources: [] };
 
 function newId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -61,7 +68,8 @@ function newId(): string {
 
 function normalise(value: unknown): VaultState {
   const v = (value ?? {}) as Partial<VaultState>;
-  return { items: Array.isArray(v.items) ? v.items : [], collections: Array.isArray(v.collections) ? v.collections : [] };
+  const list = <T>(x: T[] | undefined): T[] => (Array.isArray(x) ? x : []);
+  return { items: list(v.items), collections: list(v.collections), sources: list(v.sources) };
 }
 
 export abstract class StateVaultRepository implements VaultRepository {
@@ -115,9 +123,25 @@ export abstract class StateVaultRepository implements VaultRepository {
 
   deleteCollection(id: string): Promise<void> {
     return this.change((state) => ({
+      ...state,
       collections: state.collections.filter((c) => c.id !== id),
       items: state.items.map((i) => ({ ...i, collectionIds: i.collectionIds.filter((c) => c !== id) })),
     }));
+  }
+
+  addSource(source: Omit<CustomSource, 'id' | 'addedAt'>): Promise<void> {
+    return this.change((state) => {
+      if (state.sources.some((s) => s.url === source.url)) return state;
+      return { ...state, sources: [...state.sources, { ...source, name: source.name.slice(0, 60), id: newId(), addedAt: new Date().toISOString() }] };
+    });
+  }
+
+  updateSource(id: string, patch: Pick<CustomSource, 'aiOnly'>): Promise<void> {
+    return this.change((state) => ({ ...state, sources: state.sources.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
+  }
+
+  removeSource(id: string): Promise<void> {
+    return this.change((state) => ({ ...state, sources: state.sources.filter((s) => s.id !== id) }));
   }
 }
 

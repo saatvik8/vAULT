@@ -57,6 +57,12 @@ function toIso(value: string): string | null {
   return Number.isNaN(t) ? null : new Date(t).toISOString();
 }
 
+/** The feed's own name: the first title before any entry. */
+export function parseFeedTitle(xml: string): string {
+  const first = xml.search(/<(?:item|entry)[\s>]/i);
+  return stripHtml(inner(xml.slice(0, Math.min(first < 0 ? 20_000 : first, 20_000)), 'title'));
+}
+
 export function parseFeed(xml: string): FeedEntry[] {
   const isAtom = /<entry[\s>]/i.test(xml) && !/<item[\s>]/i.test(xml);
   const blockRe = isAtom ? /<entry[\s>][\s\S]*?<\/entry>/gi : /<item[\s>][\s\S]*?<\/item>/gi;

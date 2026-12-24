@@ -24,6 +24,9 @@ createServer((req, res) => {
   }
   if (host === 'huggingface.co' && url.pathname.includes('/api/daily_papers')) return send(200, 'application/json', JSON.stringify(hfDaily()));
   if (host === 'export.arxiv.org') return send(200, 'application/atom+xml', arxivAtom());
+  // A site for trying custom sources: add "myblog.test" (or "nofeed.test" to see the failure).
+  if (host === 'myblog.test' && !url.pathname.endsWith('.xml')) return send(200, 'text/html', '<html><head><link rel="alternate" type="application/rss+xml" href="/posts.xml"></head></html>');
+  if (host === 'nofeed.test') return send(200, 'text/html', '<html><body>Nothing here</body></html>');
   // Every publisher feed gets the same RSS document with its own host in the links.
   return send(200, 'application/rss+xml', rss().replaceAll('publisher.test', host === 'openai.com' ? 'publisher.test' : host));
 }).listen(Number(process.env.MOCK_PORT ?? 4999), () => console.log('mock upstream on :' + (process.env.MOCK_PORT ?? 4999)));

@@ -45,6 +45,12 @@ export async function cached<T>(
   return pending;
 }
 
+/** Drop the oldest entries whose key starts with `prefix` until at most `max` remain. */
+export function trimCache(prefix: string, max: number): void {
+  const keys = [...store.keys()].filter((k) => k.startsWith(prefix));
+  for (const key of keys.slice(0, Math.max(0, keys.length - max))) store.delete(key);
+}
+
 export function clearCache(): void {
   store.clear();
   inflight.clear();

@@ -80,6 +80,21 @@ export interface SourceStatus {
   error?: string;
 }
 
+/** A feed the reader added themselves. */
+export interface CustomSource {
+  id: string;
+  name: string;
+  /** Address of the RSS or Atom feed itself. */
+  url: string;
+  /** true = show only stories that mention AI. */
+  aiOnly: boolean;
+  addedAt: string;
+}
+
+export const MAX_SOURCES = 20;
+/** Prefix of `sourceId` on stories from a custom source. */
+export const CUSTOM_PREFIX = 'custom-';
+
 export type FeedMode = 'live' | 'partial' | 'sample';
 
 export interface FeedMeta {
