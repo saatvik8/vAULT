@@ -1,5 +1,7 @@
 // Shared domain types. Used by the server data layer, the API and the client.
 
+import type { TaskId } from './tool-tasks';
+
 export const TOPICS = ['models', 'research', 'products', 'policy', 'funding'] as const;
 export type Topic = (typeof TOPICS)[number];
 
@@ -7,15 +9,20 @@ export const TOOL_CATEGORIES = [
   'assistants',
   'writing',
   'coding',
+  'design',
   'image',
   'video',
   'audio',
-  'agents',
   'productivity',
   'research',
+  'agents',
+  'business',
+  'learning',
   'developer',
 ] as const;
 export type ToolCategory = (typeof TOOL_CATEGORIES)[number];
+
+export type Platform = 'Web' | 'Mac' | 'Windows' | 'Linux' | 'iOS' | 'Android' | 'Browser extension' | 'API' | 'Terminal' | 'Editor plugin' | 'Self-hosted';
 
 export type Pricing = 'free' | 'freemium' | 'paid' | 'unknown';
 
@@ -43,8 +50,21 @@ export interface Tool {
   category: ToolCategory;
   pricing: Pricing;
   url: string;
-  /** curated = hand-maintained list of established tools; launch = live "Show HN" post. */
+  /** curated = hand-maintained list of established tools; launch = found automatically. */
   origin: 'curated' | 'launch';
+  /** Curated tools only: address of the tool's page, and what it is for. */
+  slug?: string;
+  goodFor?: string;
+  tasks?: TaskId[];
+  platforms?: Platform[];
+  /** Previous name. */
+  was?: string;
+  repo?: string;
+  /** Measured signals: GitHub stars, and points on Hacker News stories naming it in the past year. */
+  stars?: number;
+  hnPoints?: number;
+  /** Where a launch was found. */
+  via?: 'Show HN' | 'Product Hunt' | 'GitHub';
   addedAt?: string;
   points?: number;
   comments?: number;
@@ -78,6 +98,8 @@ export interface SourceStatus {
   ok: boolean;
   count: number;
   error?: string;
+  /** Set when the source failed and its earlier stories, from this time, are shown instead. */
+  savedAt?: string;
 }
 
 /** A feed the reader added themselves. */

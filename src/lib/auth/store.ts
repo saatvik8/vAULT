@@ -1,13 +1,15 @@
 // Account and library storage.
 //
-// `AccountStore` is the boundary: the shipped implementation keeps JSON files under
-// ./data (or VAULT_DATA_DIR), which suits a single long-running server. For
-// serverless or multi-instance hosting, implement the same interface on a database
-// (Postgres, SQLite, KV) and return it from `getStore()`.
+// `AccountStore` is the boundary, with two implementations:
+//   - RedisAccountStore: used whenever a Redis database is connected (see lib/redis.ts).
+//     This is the one for Vercel, where files don't last.
+//   - FileAccountStore: JSON files under ./data (or VAULT_DATA_DIR), for local use or a
+//     single long-running server.
 
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { hasRedis, redis } from '../redis';
 
 export interface User {
   id: string;
@@ -54,7 +56,7 @@ class FileAccountStore implements AccountStore {
   }
 
   private async dir(sub = ''): Promise<string> {
-    const d = join(dataDir(), sub);
+    const d = join(/*turbopackIgnore: true*/ dataDir(), sub);
     await mkdir(d, { recursive: true, mode: 0o700 });
     return d;
   }
@@ -95,5 +97,39 @@ class FileAccountStore implements AccountStore {
   }
 }
 
+class RedisAccountStore implements AccountStore {
+  async findById(id: string): Promise<User | null> {
+    const raw = await redis<string>('GET', `vault:user:${id}`);
+    return raw ? (JSON.parse(raw) as User) : null;
+  }
+
+  async findByEmail(email: string): Promise<User | null> {
+    const id = await redis<string>('GET', `vault:email:${email}`);
+    return id ? this.findById(id) : null;
+  }
+
+  async createUser(email: string, passwordHash: string): Promise<User | null> {
+    const user: User = { id: randomUUID(), email, passwordHash, createdAt: new Date().toISOString() };
+    // Store the user first, then claim the email: NX lets only one sign-up win, and a
+    // crash in between leaves an unused record instead of a locked email address.
+    await redis('SET', `vault:user:${user.id}`, JSON.stringify(user));
+    if ((await redis('SET', `vault:email:${email}`, user.id, 'NX')) === 'OK') return user;
+    await redis('DEL', `vault:user:${user.id}`);
+    return null;
+  }
+
+  async getVault(userId: string): Promise<unknown | null> {
+    const raw = await redis<string>('GET', `vault:library:${userId}`);
+    return raw ? JSON.parse(raw) : null;
+  }
+
+  async putVault(userId: string, state: unknown): Promise<void> {
+    await redis('SET', `vault:library:${userId}`, JSON.stringify(state));
+  }
+}
+
+/** False on Vercel until a database is connected: files written there are lost. */
+export const accountsAvailable = () => hasRedis() || !process.env.VERCEL;
+
 const g = globalThis as typeof globalThis & { __vaultStore?: AccountStore };
-export const getStore = (): AccountStore => (g.__vaultStore ??= new FileAccountStore());
+export const getStore = (): AccountStore => (g.__vaultStore ??= hasRedis() ? new RedisAccountStore() : new FileAccountStore());

@@ -24,6 +24,11 @@ createServer((req, res) => {
   }
   if (host === 'huggingface.co' && url.pathname.includes('/api/daily_papers')) return send(200, 'application/json', JSON.stringify(hfDaily()));
   if (host === 'export.arxiv.org') return send(200, 'application/atom+xml', arxivAtom());
+  if (host === 'www.producthunt.com') {
+    const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+    const rows = [1, 5, 20, 30, 50, 100, 220].map((h, i) => `<entry><title>Fixture Launch ${i + 1}</title><link rel="alternate" href="https://www.producthunt.com/products/fixture-${i}"/><published>${at(h)}</published><content type="html">&lt;p&gt;An AI ${['image', 'code', 'video', 'music', 'meeting', 'agent', 'writing'][i]} helper for testing&lt;/p&gt;&lt;p&gt;Discussion | Link&lt;/p&gt;</content></entry>`);
+    return send(200, 'application/atom+xml', `<feed><title>Product Hunt</title>${rows.join('')}</feed>`);
+  }
   // A site for trying custom sources: add "myblog.test" (or "nofeed.test" to see the failure).
   if (host === 'myblog.test' && !url.pathname.endsWith('.xml')) return send(200, 'text/html', '<html><head><link rel="alternate" type="application/rss+xml" href="/posts.xml"></head></html>');
   if (host === 'nofeed.test') return send(200, 'text/html', '<html><body>Nothing here</body></html>');

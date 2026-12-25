@@ -1,9 +1,9 @@
 // Account and library endpoints. Same `(Request) => Response` shape as handlers.ts.
 
 import { createToken, currentUser, DUMMY_HASH, hashPassword, sessionCookie, verifyPassword } from '../lib/auth/session';
-import { getStore } from '../lib/auth/store';
+import { accountsAvailable, getStore } from '../lib/auth/store';
 import { MAX_SOURCES } from '../lib/types';
-import { body, clientIp, guard, json, limited, type Handler } from './request';
+import { body, clientIp, guard, json, limitedEverywhere, type Handler } from './request';
 
 function credentials(data: Record<string, unknown> | null): { email: string; password: string } | null {
   if (!data || typeof data.email !== 'string' || typeof data.password !== 'string') return null;
@@ -14,8 +14,11 @@ const publicUser = (u: { id: string; email: string }) => ({ id: u.id, email: u.e
 
 /* ── Handlers ─────────────────────────────────────────────────────────── */
 
+const NO_ACCOUNTS = 'Accounts aren’t set up on this site yet. Continue as a guest; your items stay in this browser.';
+
 export const register: Handler = guard(async (req) => {
-  if (limited(`register:${clientIp(req)}`, 10)) return json({ error: 'Too many attempts. Try again in a few minutes.' }, 429);
+  if (!accountsAvailable()) return json({ error: NO_ACCOUNTS }, 503);
+  if (await limitedEverywhere(`register:${clientIp(req)}`, 10)) return json({ error: 'Too many attempts. Try again in a few minutes.' }, 429);
   const input = credentials(await body(req, 2000));
   if (!input) return json({ error: 'Enter an email and a password.' }, 400);
   if (input.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) return json({ error: 'Enter a valid email address.' }, 400);
@@ -28,9 +31,10 @@ export const register: Handler = guard(async (req) => {
 });
 
 export const login: Handler = guard(async (req) => {
+  if (!accountsAvailable()) return json({ error: NO_ACCOUNTS }, 503);
   const input = credentials(await body(req, 2000));
   if (!input) return json({ error: 'Enter your email and password.' }, 400);
-  if (limited(`login:${clientIp(req)}:${input.email}`, 10)) return json({ error: 'Too many attempts. Try again in a few minutes.' }, 429);
+  if (await limitedEverywhere(`login:${clientIp(req)}:${input.email}`, 10)) return json({ error: 'Too many attempts. Try again in a few minutes.' }, 429);
 
   const user = await getStore().findByEmail(input.email);
   const ok = await verifyPassword(input.password, user?.passwordHash ?? DUMMY_HASH);
@@ -41,6 +45,7 @@ export const login: Handler = guard(async (req) => {
 export const logout: Handler = guard(async (req) => json({ ok: true }, 200, { 'set-cookie': sessionCookie(req, null) }));
 
 export const me: Handler = guard(async (req) => {
+  if (!accountsAvailable()) return json({ user: null });
   const user = await currentUser(req);
   return json({ user: user ? publicUser(user) : null });
 });

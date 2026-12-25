@@ -139,7 +139,7 @@ export async function loadPapers(summarizer?: Summarizer): Promise<Feed<Paper>> 
           ),
         ),
     },
-  ]);
+  ], 'papers');
   const mode = modeOf(sources);
   let papers = mode === 'sample' ? samplePapers() : mergePapers(items);
 

@@ -111,7 +111,7 @@ test('tools directory: seed integrity and querying', () => {
   assert.equal(queryTools(all, { view: 'new' }).length, 2);
   assert.ok(queryTools(all, { view: 'popular', category: 'coding' }).length >= 5);
   assert.ok(queryTools(all, { view: 'popular', pricing: 'free' }).every((t) => t.pricing === 'free'));
-  assert.equal(queryTools(all, { view: 'popular', q: 'cursor' })[0].name, 'Cursor');
+  assert.equal(queryTools(all, { view: 'popular', q: 'cursor' })[0].name, 'Grok Build', 'found by its previous name');
 });
 
 test('search spans all three areas', () => {

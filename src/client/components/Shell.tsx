@@ -236,7 +236,7 @@ export function Header({ onSearch, onTheme }: { onSearch: () => void; onTheme: (
         <nav aria-label="Main" className="hidden md:block">
           <ul className="flex h-9 items-stretch border border-line bg-surface/80 p-[3px]">
             {NAV.map((item) => {
-              const active = path === item.href;
+              const active = path === item.href || (item.href !== '/' && path.startsWith(`${item.href}/`));
               return (
                 <li key={item.href} className="flex">
                   <Link
@@ -302,7 +302,7 @@ export function Footer() {
         <div className="md:col-span-4">
           <p className="label text-faint">Sources</p>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            Publisher RSS feeds, Hacker News (Algolia API), arXiv API and Hugging Face Papers. Thank you to arXiv for use of its open access
+            Publisher RSS feeds, Google News, Hacker News (Algolia API), Product Hunt, arXiv API and Hugging Face Papers. Thank you to arXiv for use of its open access
             interoperability.
           </p>
         </div>

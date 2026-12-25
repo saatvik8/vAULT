@@ -10,9 +10,12 @@ import type { Feed, NewsItem, Paper, StatusReport, Tool } from './types';
 const MIN = 60_000;
 const ttl = (healthy: number) => (feed: Feed<unknown>) => (feed.meta.mode === 'live' ? healthy : feed.meta.mode === 'partial' ? 5 * MIN : MIN);
 
-export const getNews = (): Promise<Feed<NewsItem>> => cached('news', ttl(10 * MIN), loadNews);
-export const getTools = (): Promise<Feed<Tool>> => cached('tools', ttl(30 * MIN), loadTools);
-export const getPapers = (): Promise<Feed<Paper>> => cached('papers', ttl(30 * MIN), () => loadPapers());
+/** Placeholders are never served from an expired entry: try the sources again first. */
+const notSample = (feed: Feed<{ sample?: boolean }>) => !feed.items.some((i) => i.sample);
+
+export const getNews = (): Promise<Feed<NewsItem>> => cached('news', ttl(10 * MIN), loadNews, notSample);
+export const getTools = (): Promise<Feed<Tool>> => cached('tools', ttl(30 * MIN), loadTools, notSample);
+export const getPapers = (): Promise<Feed<Paper>> => cached('papers', ttl(30 * MIN), () => loadPapers(), notSample);
 
 export async function getStatus(): Promise<StatusReport> {
   const [news, tools, papers] = await Promise.all([getNews(), getTools(), getPapers()]);

@@ -12,8 +12,21 @@ export function target(url: string): string {
   return `${base.replace(/\/$/, '')}/${u.host}${u.pathname}${u.search}`;
 }
 
+/** Fetch as text, with one more try when the source hiccups quickly (dropped connection, 5xx). */
 export async function fetchText(url: string, accept = '*/*'): Promise<string> {
   if (process.env.VAULT_OFFLINE === '1') throw new Error('offline mode (VAULT_OFFLINE=1)');
+  const started = Date.now();
+  try {
+    return await once(url, accept);
+  } catch (err) {
+    const retry = /^(network error|HTTP 5)/.test((err as Error).message) && Date.now() - started < 3000;
+    if (!retry) throw err;
+    await new Promise((r) => setTimeout(r, 300));
+    return once(url, accept);
+  }
+}
+
+async function once(url: string, accept: string): Promise<string> {
   let res: Response;
   try {
     res = await fetch(target(url), {

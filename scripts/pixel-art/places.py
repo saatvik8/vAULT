@@ -2,7 +2,7 @@
 import math
 import numpy as np
 from px import *
-from heroes import pole, wire, branch
+from heroes import pine, pole, wire, branch
 from banners import SKY, lantern, birds
 
 # A cat curled up asleep. o outline, a coat, b stripe, w white, p pink, d shade
@@ -52,29 +52,26 @@ def pot(p, x, y, w, h, c):
 
 
 def veranda():
-    """Login: a ginger cat asleep on a hillside veranda. The left third stays calm for the form."""
+    """Login: a ginger cat asleep on a veranda facing the mountains. The left third stays calm for the form."""
     W, H = 480, 270
     p = Px(W, H)
     p.sky(0, 150, ['#5fa9b8', '#7fbcc2', '#a6cfc8', '#cfdec6', '#f3e2bd', '#ffd3a0'])
     for cx, cy, w, h in [(250, 66, 110, 18), (330, 92, 70, 9), (200, 98, 50, 7), (420, 52, 60, 10)]:
         cloud(p, cx, cy, w, h, ['#e9c9ab', '#fbe5c8', '#fff7e4'], cx)
-    p.ridge(lambda x: 116 + wave(x, 100, 2) * 10 + wave(x, 26, 3) * 3, '#8db4b8')
-    p.ridge(lambda x: 130 + wave(x, 74, 5) * 9 + wave(x, 18, 6) * 2, '#6b9ea3')
-    p.ridge(lambda x: 146 + wave(x, 60, 8) * 7 + wave(x, 9, 9) * 2, '#4c8488')
-    # terraced fields and the village below
-    for k in range(9):
-        y = 154 + k * 8
-        cc = ['#7fae7a', '#a3c07a', '#6c9f7c', '#c8cd84'][k % 4]
-        p.ridge(lambda x: y + wave(x + k * 60, 46, 20 + k) * 4, cc)
-        for x in range(W):
-            p.dot(x, y + wave(x + k * 60, 46, 20 + k) * 4, '#3f7470')
-            if hash1(x, 30 + k) > .75:
-                p.dot(x, y + 3 + wave(x + k * 60, 46, 20 + k) * 4, mix(cc, '#ffffff', .25))
-    for x, y, w, roof in [(196, 172, 22, '#b5634a'), (222, 178, 26, '#4f6a78'), (256, 170, 20, '#c98352'), (284, 180, 26, '#b5634a'), (320, 173, 22, '#4f6a78'), (352, 181, 24, '#c98352')]:
-        p.rect(x, y, w, 11, '#f0dfbf'); p.rect(x + w - 6, y, 6, 11, '#cdb896')
-        p.poly([(x - 3, y), (x + 3, y - 7), (x + w - 3, y - 7), (x + w + 2, y)], roof); p.line([(x + 3, y - 7), (x + w - 3, y - 7)], mix(roof, '#ffffff', .3))
-        p.rect(x + 4, y + 4, 4, 4, '#4c6d78'); p.rect(x + 11, y + 4, 3, 7, '#8a5a3a')
-    pole(p, 246, 128, 176, '#36525c', ((3, 6),)); wire(p, 100, 142, 246, 131, 8, '#36525c'); wire(p, 246, 131, 470, 120, 10, '#36525c')
+    # mountains, back to front, with mist lying between the ranges
+    yy, xx = np.mgrid[0:H, 0:W]
+    volcano(p, 236, 74, 190, 210, ['#f7f3ea', '#cfe0e2', '#a3c4cc', '#8db4bf', '#7ba6b4', '#6c98a8'], 41, snow=.36, light=-1, flat=4)
+    p.blend(np.clip((yy - 118) / 50, 0, .9) * (yy < 176), '#e9dcc0', .6)
+    p.ridge(lambda x: 138 - 26 * abs(wave(x, 58, 2)) + wave(x, 15, 3) * 4, '#7fb0b6')
+    p.blend(np.clip((yy - 132) / 40, 0, .75) * (yy < 176), '#d9dcc4', .5)
+    p.ridge(lambda x: 160 - 30 * abs(wave(x, 47, 15)) + wave(x, 11, 6) * 3, '#5a979c')
+    p.blend(np.clip((yy - 150) / 40, 0, .7) * (yy < 190), '#b9d3bf', .45)
+    p.ridge(lambda x: 182 - 28 * abs(wave(x, 40, 8)) + wave(x, 8, 9) * 2.4, '#3f7d80')
+    p.blend(np.clip((yy - 172) / 40, 0, .6), '#7fb79f', .4)
+    # conifers along the nearest ridge
+    for i in range(80):
+        x = int(hash1(i, 90) * W)
+        pine(p, x, int(182 - 28 * abs(wave(x, 40, 8)) + wave(x, 8, 9) * 2.4) + 5 + int(hash1(i, 92) * 16), 8 + int(hash1(i, 91) * 9), ['#2f686c', '#255a60', '#37747a'][i % 3])
     teal = ['#12383f', '#1d5358', '#2b7470', '#46a08a', '#7cc7a0', '#c6e3ae']
     far = Px(W, H)
     r = np.random.default_rng(3)

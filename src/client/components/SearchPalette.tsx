@@ -90,7 +90,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
     return [
       ...saved,
       ...[...results.news, ...own].map((n) => ({ id: `news-${n.id}`, group: 'News', title: n.title, meta: n.source + (n.sample ? ' · sample' : ''), href: n.url || '/news', external: !!n.url })),
-      ...results.tools.map((t) => ({ id: `tool-${t.id}`, group: 'Tools', title: t.name, meta: t.tagline + (t.sample ? ' · sample' : ''), href: t.url || '/tools?view=new', external: !!t.url })),
+      ...results.tools.map((t) => ({ id: `tool-${t.id}`, group: 'Tools', title: t.name, meta: t.tagline + (t.sample ? ' · sample' : ''), href: t.slug ? `/tools/${t.slug}` : t.url || '/tools?view=new', external: !t.slug && !!t.url })),
       ...results.papers.map((p) => ({ id: `paper-${p.id}`, group: 'Papers', title: p.title, meta: p.authors.slice(0, 2).join(', ') + (p.sample ? ' · sample' : ''), href: p.absUrl || '/papers', external: !!p.absUrl })),
     ];
   }, [q, results, vault.items, custom.feed]);

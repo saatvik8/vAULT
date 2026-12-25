@@ -197,7 +197,7 @@ export function FeedNotice({ meta, hasSample }: { meta: FeedMeta; hasSample: boo
                 ●
               </span>
               <span>
-                {s.name}: {s.ok ? `${s.count} items` : `failed (${s.error ?? 'unknown error'})`}
+                {s.name}: {s.ok ? `${s.count} items` : `failed (${s.error ?? 'unknown error'})${s.savedAt ? `; showing its ${s.count} items from ${timeAgo(s.savedAt)}` : ''}`}
               </span>
             </li>
           ))}

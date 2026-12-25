@@ -22,6 +22,13 @@ export function topStories(items: NewsItem[], count: number, now: number): NewsI
   return picked;
 }
 
+/** The past week's most discussed launches, topped up with the newest. */
+export function topLaunches(items: Tool[], count: number, now: number): Tool[] {
+  const launches = queryTools(items, { view: 'new' });
+  const talked = launches.filter((t) => now - Date.parse(t.addedAt ?? '') < 7 * 86400_000 && discussion(t) > 0).sort((a, b) => discussion(b) - discussion(a));
+  return [...new Set([...talked.slice(0, count), ...launches])].slice(0, count);
+}
+
 function Section<T>({ number, title, href, linkLabel, state, rows, children }: { number: string; title: string; href: string; linkLabel: string; state: FeedState<Feed<T>>; rows: number; children: (feed: Feed<T>) => ReactNode }) {
   return (
     <section aria-labelledby={`today-${number}`}>
@@ -73,7 +80,7 @@ export function TodayPage() {
   const now = useNow();
 
   const stories = useMemo(() => (news.data ? topStories(news.data.items, 6, Date.now()) : []), [news.data]);
-  const launches = useMemo(() => (tools.data ? queryTools(tools.data.items, { view: 'new' }).slice(0, 4) : []), [tools.data]);
+  const launches = useMemo(() => (tools.data ? topLaunches(tools.data.items, 4, Date.now()) : []), [tools.data]);
   const trending = useMemo(() => {
     if (!papers.data) return [];
     const ranked = queryPapers(papers.data.items, { view: 'trending' });

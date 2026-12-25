@@ -1,6 +1,8 @@
 // Shared pieces for endpoints that accept input: JSON replies, same-origin check, body
 // size limit and rate limiting.
 
+import { hasRedis, redisPipeline } from '../lib/redis';
+
 export type Handler = (req: Request) => Promise<Response>;
 
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -59,6 +61,21 @@ export function limited(key: string, max: number): boolean {
     return false;
   }
   return ++entry.count > max;
+}
+
+/** Like `limited`, but counted across every server process when a database is connected. */
+export async function limitedEverywhere(key: string, max: number): Promise<boolean> {
+  if (!hasRedis()) return limited(key, max);
+  try {
+    const name = `vault:rate:${key}`;
+    const [, count] = await redisPipeline([
+      ['SET', name, 0, 'EX', WINDOW_MS / 1000, 'NX'],
+      ['INCR', name],
+    ]);
+    return Number(count) > max;
+  } catch {
+    return limited(key, max);
+  }
 }
 
 export const clientIp = (req: Request) => (req.headers.get('x-forwarded-for') ?? 'local').split(',')[0].trim();

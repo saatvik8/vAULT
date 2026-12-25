@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "test": "tsx --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "signals": "tsx scripts/update-signals.mts"
   },
   "engines": {
     "node": ">=20.9"

@@ -12,6 +12,7 @@ npm run dev        # http://localhost:3000 with hot reload
 npm run build && npm start   # production
 npm test           # data-layer tests
 npm run typecheck
+npm run signals    # re-measure the popularity numbers on the Tools page
 ```
 
 Environment variables (all optional; put them in `.env.local`):
@@ -19,7 +20,8 @@ Environment variables (all optional; put them in `.env.local`):
 | Variable | Purpose |
 |---|---|
 | `VAULT_SESSION_SECRET` | Secret used to sign login sessions. If unset, one is generated and kept in the data folder. Set it in production. |
-| `VAULT_DATA_DIR` | Where accounts and saved libraries are stored. Default `./data`. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Redis database for accounts. Vercel fills these in when you connect one (see Hosting on Vercel). |
+| `VAULT_DATA_DIR` | Where accounts and saved libraries are stored without a database. Default `./data`. |
 | `VAULT_CONTACT` | Email or URL added to the User-Agent sent to sources. arXiv and others ask for this. |
 | `VAULT_OFFLINE=1` | Skip all network requests and show labelled sample data. |
 | `VAULT_UPSTREAM_REWRITE` | Test only. Routes source requests to a local mock (see `test/mock-upstream.ts`). |
@@ -30,7 +32,9 @@ Environment variables (all optional; put them in `.env.local`):
 |---|---|
 | `/` | Today: top stories, new tools, trending papers |
 | `/news` | Topic filter, newest / most discussed, your own sources |
-| `/tools` | Category browse, search, pricing filter, Popular / Newly added |
+| `/tools` | Search by task, tool of the day, directory with price filter and sorting, new launches by day |
+| `/tools/[slug]` | One page per listed tool: what it's for, price type, platforms, news, alternatives |
+| `/tools/compare?t=a,b,c` | Up to three tools side by side |
 | `/papers` | Trending / Latest |
 | `/vault` | Saved items, collections, notes |
 | `/login` | Log in, sign up, or continue as a guest |
@@ -70,19 +74,23 @@ src/lib/
   cache.ts            in-memory TTL cache, stale-while-revalidate, request de-duplication
   http.ts             fetch with timeout and User-Agent
   query.ts            pure filter / sort / search, shared by server and browser
+  tool-tasks.ts       the tasks tools are sorted by, and the words people use for them
   classify.ts         keyword rules for topics, AI relevance and tool categories
   xml.ts              small RSS / Atom reader
   sources/
     news.ts           RSS sources list + Hacker News
     papers.ts         Hugging Face daily papers + arXiv API, Summarizer interface
-    tools.ts          curated list + Show HN launches
+    tools.ts          curated list + launches from Show HN and Product Hunt
     tools-seed.ts     the curated tools (edit this file to add or correct tools)
+    tools-signals.json  measured GitHub stars and Hacker News points (npm run signals)
     sample.ts         labelled placeholder items for when sources are unreachable
 ```
 
 Every feed returns `{ items, meta: { fetchedAt, mode, sources[] } }`. `mode` is `live`, `partial` or `sample`, and `sources` reports each source's result, which drives the status badge and the notices in the UI.
 
-Cache lifetimes: news 10 minutes, tools and papers 30 minutes, partial results 5 minutes, sample fallback 1 minute. API responses also carry `Cache-Control: max-age=60`. The cache and the login rate limiter are per server process; on serverless hosting each instance has its own, so use a shared store (Redis/KV) behind the same `cached()` function if that matters.
+Cache lifetimes: news 10 minutes, tools and papers 30 minutes, partial results 5 minutes, sample fallback 1 minute. An expired result is shown while it is refreshed in the background, unless it is over 30 minutes past its time or only placeholders. A source that fails keeps showing its last stories for up to a day. The API also lets the hosting CDN keep good answers for up to 2 minutes.
+
+Background refreshes go through Next's `after()`. Serverless hosts pause the process once a response is sent, which otherwise freezes the refresh until every request in it has timed out.
 
 ### Custom sources
 
@@ -94,10 +102,19 @@ These addresses are untrusted, so they are fetched through `src/lib/public-fetch
 
 | Area | Source | Key needed |
 |---|---|---|
-| News | RSS: OpenAI, Google DeepMind, Google AI, Hugging Face, MIT Technology Review, The Verge, TechCrunch, Ars Technica | No |
+| News: labs | RSS: OpenAI, Google DeepMind, Google AI, Google Research, Hugging Face, Microsoft AI, NVIDIA, AWS Machine Learning, Apple Machine Learning, Berkeley AI Research | No |
+| News: publications | RSS: MIT Technology Review, The Verge, TechCrunch, Ars Technica, VentureBeat, Wired, IEEE Spectrum, The Decoder, AI News, MarkTechPost | No |
+| News: newsletters | RSS: Import AI, Latent Space, Interconnects, The Gradient, Simon Willison | No |
 | News, Tools | Hacker News via `hn.algolia.com/api/v1` | No |
+| Tools | Product Hunt's public feed | No |
 | Papers | `huggingface.co/api/daily_papers` | No |
 | Papers | `export.arxiv.org/api/query` (cs.AI, cs.LG, cs.CL, cs.CV) | No |
+
+VentureBeat's own site refuses servers, so its FeedBurner feed is used. AI News refuses them too and is read through Google News' feed.
+
+### Tools directory
+
+Each tool in `tools-seed.ts` has a description, what it's good for, the tasks it does, its price type and platforms. The Popular order uses each tool's standing by GitHub stars and by Hacker News points over the past year, whichever is better; tools with neither follow in list order. `npm run signals` updates those numbers and prints sites that don't answer and headlines hinting at a shutdown or a new name. Price types are a guide, not checked automatically.
 
 ## Design
 
@@ -122,8 +139,17 @@ Guests need no account: their library is kept in the browser (`LocalStorageVault
 
 - Passwords are hashed with scrypt and a per-user salt. Sessions are HMAC-signed tokens in an `HttpOnly`, `SameSite=Lax` cookie (also `Secure` over HTTPS), valid for 30 days.
 - Login and sign-up are rate limited per process; state-changing requests from other origins are refused; library uploads are validated field by field.
-- Storage sits behind `AccountStore` in `src/lib/auth/store.ts`. The shipped implementation writes JSON files under `./data`, which needs a single long-running server with a writable disk. **It will not work on serverless hosting such as Vercel**: implement `AccountStore` on a database there.
+- Storage sits behind `AccountStore` in `src/lib/auth/store.ts`: a Redis database when one is connected, otherwise JSON files under `./data` (local use, or one long-running server).
 - Not included: password reset, email verification, account deletion, OAuth providers.
+
+## Hosting on Vercel
+
+News, tools and papers need no setup. Accounts need a database, because Vercel doesn't keep files; until one is connected, sign-up explains this and guests can still save in their browser.
+
+1. In the Vercel project, open Storage, create an Upstash for Redis database on the free plan, and connect it to the project.
+2. Redeploy, so the new settings take effect.
+
+Nothing else is needed: vAult finds the address and token Vercel adds, and creates its login secret there on first use.
 
 ## Testing against mock sources
 

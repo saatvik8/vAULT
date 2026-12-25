@@ -38,6 +38,22 @@ def wire(p, x0, y0, x1, y1, sag, c):
     p.line(pts, c)
 
 
+PROMPT = ["##.....", ".##....", "..##...", "...##..", "..##...", ".##....", "##....."]
+VAULT = [
+    "......##........#...#....",
+    ".....#..#.......#...#....",
+    "#..#.#..#.#..#..#..###...",
+    "#..#.####.#..#..#...#....",
+    "#..#.#..#.#..#..#...#....",
+    ".##..#..#.#..#..#...#....",
+    ".##..#..#..###..##..##...",
+]
+
+
+def sign_at(x, y, w):
+    return x + w // 2 - 27, y - 50 + 5
+
+
 def shop(p, x, y, w):
     """A small corner shop, lit from inside. y is the ground line."""
     top = y - 50
@@ -54,11 +70,11 @@ def shop(p, x, y, w):
     p.rect(x, top + 10, w, 7, '#7d4a74')
     for i in range(x + 6, x + w - 4, 9):
         p.rect(i, top + 13, 2, 1, '#f3e6cf')
-    # a little onigiri pictogram instead of a name
-    sx = x + w // 2 - 6
-    p.rect(sx - 3, top + 9, 18, 9, '#4d2f54')
-    p.poly([(sx + 6, top + 10), (sx + 1, top + 16), (sx + 11, top + 16)], '#fff6e2')
-    p.rect(sx + 5, top + 14, 3, 3, '#22304a')
+    # signboard: the vAult terminal prompt (the cursor blinks, see dusk)
+    sx, sy = sign_at(x, y, w)
+    p.rect(sx - 1, sy - 1, 56, 15, '#c3cbe6'); p.rect(sx, sy, 54, 13, '#12152c')
+    p.sprite(sx + 5, sy + 3, PROMPT, {'#': '#fff6e2'})
+    p.sprite(sx + 23, sy + 3, VAULT, {'#': '#fff6e2'})
     p.rect(x, top + 18, w, 1, '#22284a')
     # windows
     gy, gh = top + 20, 28
@@ -189,6 +205,9 @@ def dusk():
             yy_ = (y + t * H * s) % H
             xx_ = (x + math.sin(2 * math.pi * (t * s + r)) * 5 + t * 0) % W
             q.dot(xx_, yy_, '#eef1ff' if r > .4 else '#aeb9e2')
+        sx, sy = sign_at(236, 232, 184)
+        if f % 12 < 8:
+            q.rect(sx + 11, sy + 9, 7, 2, '#ff7a33')
         # one shop light with a tired tube
         if f in (31, 33, 34):
             q.rect(262, 202, 19, 3, '#ffeebf')

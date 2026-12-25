@@ -3,6 +3,7 @@
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { hasRedis, redis } from '../redis';
 import { dataDir, getStore, type User } from './store';
 
 export const SESSION_COOKIE = 'vault_session';
@@ -34,10 +35,17 @@ export const DUMMY_HASH = 'scrypt$AAAAAAAAAAAAAAAAAAAAAA$' + 'A'.repeat(86);
 
 let secretPromise: Promise<string> | null = null;
 
-/** VAULT_SESSION_SECRET if set; otherwise a random secret generated once and kept in the data folder. */
+/** VAULT_SESSION_SECRET if set; otherwise a random secret generated once and kept with the accounts. */
 function secret(): Promise<string> {
   return (secretPromise ??= (async () => {
     if (process.env.VAULT_SESSION_SECRET) return process.env.VAULT_SESSION_SECRET;
+    if (hasRedis()) {
+      // NX: whichever server process gets there first decides, and the rest read it.
+      await redis('SET', 'vault:session-secret', randomBytes(32).toString('base64url'), 'NX');
+      const value = await redis<string>('GET', 'vault:session-secret');
+      if (!value) throw new Error('could not read the session secret');
+      return value;
+    }
     const file = join(dataDir(), 'session-secret');
     try {
       return (await readFile(file, 'utf8')).trim();
@@ -47,7 +55,10 @@ function secret(): Promise<string> {
       await writeFile(file, value, { mode: 0o600 });
       return value;
     }
-  })());
+  })().catch((err) => {
+    secretPromise = null; // try again next time instead of failing for good
+    throw err;
+  }));
 }
 
 const sign = async (payload: string) => createHmac('sha256', await secret()).update(payload).digest('base64url');

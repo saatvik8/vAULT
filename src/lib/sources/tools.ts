@@ -1,8 +1,10 @@
-// Tools: a curated list of established tools plus live "Show HN" AI launches.
+// Tools: the curated directory plus new AI launches from Show HN and Product Hunt.
 
 import { classifyTool, isAboutAI } from '../classify';
-import { excerpt } from '../text';
+import { fetchText } from '../http';
+import { excerpt, hashId, normalizeUrl, stripHtml } from '../text';
 import type { Feed, Tool } from '../types';
+import { parseFeed } from '../xml';
 import { collect } from './collect';
 import { hnItemUrl, searchHn, type HnHit } from './hn';
 import { sampleLaunches } from './sample';
@@ -39,6 +41,7 @@ export function hitsToLaunches(hits: HnHit[]): Tool[] {
       pricing: 'unknown',
       url: hit.url || discussionUrl,
       origin: 'launch',
+      via: 'Show HN',
       addedAt: new Date(hit.created_at).toISOString(),
       points: hit.points ?? 0,
       comments: hit.num_comments ?? 0,
@@ -48,20 +51,49 @@ export function hitsToLaunches(hits: HnHit[]): Tool[] {
   return tools.sort((a, b) => Date.parse(b.addedAt!) - Date.parse(a.addedAt!)).slice(0, 60);
 }
 
+/** Product Hunt's public feed of recent launches; keeps the ones that mention AI. */
+export function productHuntToLaunches(xml: string): Tool[] {
+  const tools: Tool[] = [];
+  for (const entry of parseFeed(xml)) {
+    const tagline = sentence(stripHtml(entry.summaryHtml).replace(/\s*Discussion\s*\|\s*Link\s*$/i, ''));
+    if (!entry.title || !entry.date || !/^https?:\/\//.test(entry.link) || !isAboutAI(`${entry.title} ${tagline}`)) continue;
+    tools.push({
+      id: `launch-ph-${hashId(normalizeUrl(entry.link))}`,
+      name: excerpt(entry.title, 60),
+      tagline,
+      category: classifyTool(tagline),
+      pricing: 'unknown',
+      url: entry.link,
+      origin: 'launch',
+      via: 'Product Hunt',
+      addedAt: entry.date,
+    });
+  }
+  return tools;
+}
+
 export async function loadTools(): Promise<Feed<Tool>> {
-  const { items, sources } = await collect<Tool>([
-    { id: 'curated', name: 'Curated list', load: async () => SEED_TOOLS },
-    {
-      id: 'show-hn',
-      name: 'Show HN launches',
-      load: async () =>
-        hitsToLaunches(await searchHn({ tag: 'show_hn', terms: ['AI', 'LLM', 'agent', 'GPT', 'Claude'], minPoints: 15, sinceDays: 30 })),
-    },
-  ]);
-  const launchesOk = sources.find((s) => s.id === 'show-hn')?.ok;
+  const { items, sources } = await collect<Tool>(
+    [
+      { id: 'curated', name: 'Curated list', load: async () => SEED_TOOLS },
+      {
+        id: 'show-hn',
+        name: 'Show HN launches',
+        load: async () =>
+          hitsToLaunches(await searchHn({ tag: 'show_hn', terms: ['AI', 'LLM', 'agent', 'GPT', 'Claude'], minPoints: 15, sinceDays: 30 })),
+      },
+      {
+        id: 'product-hunt',
+        name: 'Product Hunt',
+        load: async () => productHuntToLaunches(await fetchText('https://www.producthunt.com/feed', 'application/atom+xml, application/xml')),
+      },
+    ],
+    'tools',
+  );
+  const launches = sources.filter((s) => s.id !== 'curated');
   return {
-    // The curated list is always available; if launches fail, show labelled placeholders for "New".
-    items: launchesOk ? items : [...items, ...sampleLaunches()],
-    meta: { fetchedAt: new Date().toISOString(), mode: launchesOk ? 'live' : 'partial', sources },
+    // The curated list is always available; if every launch source fails, show labelled placeholders for "New".
+    items: launches.some((s) => s.ok || s.savedAt) ? items : [...items, ...sampleLaunches()],
+    meta: { fetchedAt: new Date().toISOString(), mode: launches.every((s) => s.ok) ? 'live' : 'partial', sources },
   };
 }

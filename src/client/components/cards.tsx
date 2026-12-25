@@ -5,8 +5,6 @@
 import type { NewsItem, Paper, Tool } from '../../lib/types';
 import { External, SampleTag, SaveButton, Signal, Time, stagger } from './ui';
 
-const PRICING_LABEL = { free: 'Free', freemium: 'Freemium', paid: 'Paid', unknown: 'Pricing n/a' } as const;
-
 const titleLink = 'transition-colors duration-200 hover:text-accent';
 const arrow = (
   <>
@@ -84,38 +82,6 @@ export function NewsBrief({ item, index, now }: { item: NewsItem; index: number;
 }
 
 /* ── Tools ────────────────────────────────────────────────────────────── */
-
-export function ToolCard({ tool, index, now }: { tool: Tool; index: number; now: number }) {
-  return (
-    <li className="rise group/card flex flex-col border border-line bg-surface/40 p-5 transition-colors duration-300 hover:border-faint hover:bg-surface" style={stagger(index)}>
-      <div className="flex items-center justify-between gap-3">
-        <span className="label text-accent">{tool.category}</span>
-        <span className="label text-faint">{PRICING_LABEL[tool.pricing]}</span>
-      </div>
-      <h3 className="mt-5 text-xl font-medium leading-tight tracking-tight">
-        <External href={tool.url} className={`group ${titleLink}`}>
-          {tool.name}
-          {tool.url && arrow}
-        </External>
-      </h3>
-      <p className="mt-2 flex-1 text-[0.9375rem] leading-relaxed text-muted">{tool.tagline}</p>
-      <div className="mt-5 flex items-center justify-between gap-3">
-        <p className="label flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-faint">
-          {tool.sample && <SampleTag />}
-          {tool.origin === 'launch' ? (
-            <>
-              {tool.addedAt && <Time iso={tool.addedAt} now={now} />}
-              <Signal points={tool.points} comments={tool.comments} href={tool.discussionUrl} />
-            </>
-          ) : (
-            <span>Established</span>
-          )}
-        </p>
-        <SaveButton item={{ kind: 'tool', id: tool.id, title: tool.name, url: tool.url, subtitle: tool.tagline }} />
-      </div>
-    </li>
-  );
-}
 
 export function ToolBrief({ tool, index, now }: { tool: Tool; index: number; now: number }) {
   return (
