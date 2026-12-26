@@ -35,7 +35,7 @@ export function mergeNews(all: NewsItem[], limit = 250): NewsItem[] {
 }
 
 export type ToolView = 'popular' | 'new';
-export type ToolSort = 'popular' | 'discussed' | 'stars' | 'name';
+export type ToolSort = 'popular' | 'newest' | 'discussed' | 'stars' | 'name';
 /** free = usable without paying (a free plan counts); open = completely free. */
 export type Cost = 'free-plan' | 'free';
 
@@ -45,6 +45,10 @@ function toolText(t: Tool): string {
   const tasks = (t.tasks ?? []).map((id) => `${TASKS[id].label} ${TASKS[id].also}`).join(' ');
   return `${t.name} ${t.was ?? ''} ${t.tagline} ${t.goodFor ?? ''} ${t.category} ${tasks}`;
 }
+
+/** How long a launch stays under "New launches". */
+const NEW_DAYS = 30;
+const isRecent = (t: Tool) => time(t.addedAt) > Date.now() - NEW_DAYS * 86_400_000;
 
 /** Where each value stands among the others, from just above 0 (lowest) to 1 (highest). */
 function standing(items: Tool[], value: (t: Tool) => number | undefined): Map<string, number> {
@@ -67,24 +71,32 @@ export function rankByPopularity(items: Tool[]): Tool[] {
     .map((x) => x.t);
 }
 
+const newestFirst = (a: Tool, b: Tool) => time(b.addedAt) - time(a.addedAt);
+
+function orderDirectory(tools: Tool[], sort: ToolSort = 'popular'): Tool[] {
+  switch (sort) {
+    case 'newest':
+      return tools.filter((t) => t.joined).sort(newestFirst);
+    case 'name':
+      return [...tools].sort((a, b) => a.name.localeCompare(b.name));
+    case 'stars':
+      return tools.filter((t) => t.stars).sort((a, b) => b.stars! - a.stars!);
+    case 'discussed':
+      return tools.filter((t) => t.hnPoints).sort((a, b) => b.hnPoints! - a.hnPoints!);
+    default:
+      return rankByPopularity(tools);
+  }
+}
+
 export function queryTools(
   items: Tool[],
   opts: { view?: ToolView; category?: ToolCategory | null; pricing?: Pricing | null; cost?: Cost | null; task?: TaskId | null; q?: string; sort?: ToolSort },
 ): Tool[] {
   const view = opts.view ?? 'popular';
   const tokens = tokenize(opts.q ?? '');
-  const inView = items.filter((t) => (view === 'new' ? t.origin === 'launch' : t.origin === 'curated'));
+  const inView = items.filter((t) => (view === 'new' ? t.origin === 'launch' && isRecent(t) : t.origin === 'curated' || t.joined));
   // Rank the whole directory first, so a filter never changes the order.
-  const ordered =
-    view === 'new'
-      ? inView.sort((a, b) => time(b.addedAt) - time(a.addedAt))
-      : opts.sort === 'name'
-        ? inView.sort((a, b) => a.name.localeCompare(b.name))
-        : opts.sort === 'stars'
-          ? inView.filter((t) => t.stars).sort((a, b) => b.stars! - a.stars!)
-          : opts.sort === 'discussed'
-            ? inView.filter((t) => t.hnPoints).sort((a, b) => b.hnPoints! - a.hnPoints!)
-            : rankByPopularity(inView);
+  const ordered = view === 'new' ? inView.sort(newestFirst) : orderDirectory(inView, opts.sort);
   return ordered.filter(
     (t) =>
       (!opts.category || t.category === opts.category) &&
@@ -140,12 +152,15 @@ export function toolOfTheDay(items: Tool[], date = new Date()): Tool | null {
 }
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 
-export type PaperView = 'trending' | 'latest';
+export type PaperView = 'trending' | 'latest' | 'alphaxiv';
 
 export function queryPapers(items: Paper[], opts: { view?: PaperView; signalOnly?: boolean }): Paper[] {
   if ((opts.view ?? 'trending') === 'trending') {
     return items.filter((p) => (p.upvotes ?? 0) + (p.comments ?? 0) > 0).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
   }
+  if (opts.view === 'alphaxiv') return items.filter((p) => p.alpha).sort((a, b) => a.alpha!.rank - b.alpha!.rank);
+  // A post that exists only on alphaXiv isn't a new submission to arXiv.
+  items = items.filter((p) => p.categories.length > 0 || p.upvotes !== undefined);
   const list = opts.signalOnly ? items.filter((p) => (p.upvotes ?? 0) > 0) : [...items];
   return list.sort((a, b) => time(b.publishedAt) - time(a.publishedAt));
 }

@@ -47,6 +47,23 @@ SIT = [
 ]
 
 
+LOOK_UP = SIT[:4] + ["oaeaaaaaeaao", "oaeaapaaeaao", "oaaawwwwaaao"] + SIT[7:]
+
+
+def firefly(q, x, y, glow):
+    """A firefly and its light; glow runs from 0 (dark) to 1."""
+    if glow < .18:
+        return
+    x, y = int(round(x)), int(round(y))
+    ring = lambda pts, a: [q.dot(x + i, y + j, mix(q.im.getpixel((x + i, y + j))[:3], '#d9f26a', a)) for i, j in pts if 0 <= x + i < q.w and 0 <= y + j < q.h]
+    if glow > .75:
+        ring([(-3, 0), (3, 0), (0, -3), (0, 3), (-2, -2), (2, 2), (-2, 2), (2, -2)], .16)
+        ring([(-2, 0), (2, 0), (0, -2), (0, 2), (-1, -1), (1, 1), (-1, 1), (1, -1)], .34)
+    if glow > .45:
+        ring([(-1, 0), (1, 0), (0, -1), (0, 1)], .62 if glow > .75 else .4)
+    q.dot(x, y, '#fbffd0' if glow > .75 else '#e4f58a' if glow > .45 else '#9db356')
+
+
 def pot(p, x, y, w, h, c):
     p.rect(x, y, w, h, c); p.rect(x - 1, y, w + 2, 2, mix(c, '#ffffff', .2)); p.rect(x + w - 2, y + 2, 2, h - 2, mix(c, '#000000', .25)); p.rect(x + 1, y + h - 1, w - 2, 1, mix(c, '#000000', .3))
 
@@ -201,15 +218,24 @@ def veranda():
 
 
 def lane(theme):
-    """Homepage: a cat by a vending machine. Rain at night, sun by day."""
+    """Homepage: a cat by a vending machine. A still night with fireflies, or a sunny day."""
     D = theme == 'dark'
     c = (lambda d, l: d if D else l)
     W, H = 288, 216
     p = Px(W, H)
     p.sky(0, 110, c(['#0f1532', '#16204a', '#202c5a', '#303c6c'], ['#9fd0ea', '#b9dcea', '#d6e6e4', '#f6e2c8']))
-    if not D:
-        cloud(p, 122, 34, 74, 13, ['#e9d3bd', '#fbeede', '#ffffff'], 5)
     ground = 178
+    if D:
+        yy, xx = np.mgrid[0:H, 0:W]
+        far = np.hypot(xx - 134, yy - 25)
+        p.blend(np.clip(1 - far / 46, 0, .5), '#5a6aa6', .5)
+        p.blend(np.clip(1 - far / 24, 0, .7), '#93a0d2', .5)
+        p.disc(134, 25, 10, '#ffeec4'); p.disc(131, 23, 8, '#fffbe9')
+        for x, y, w, h in ((137, 20, 3, 2), (129, 28, 4, 2), (139, 28, 2, 3), (133, 23, 2, 1)):
+            p.rect(x, y, w, h, '#ead9b4')
+        clear = p.im.copy()
+    else:
+        cloud(p, 122, 34, 74, 13, ['#e9d3bd', '#fbeede', '#ffffff'], 5)
     # buildings at the end of the lane
     for x, y, w, cc in [(84, 62, 34, c('#242d58', '#c9d3d2')), (112, 78, 30, c('#1d254c', '#e3d5bd')), (136, 54, 30, c('#29325f', '#b9c7cb'))]:
         p.rect(x, y, w, ground - y, cc); p.rect(x - 1, y - 2, w + 2, 3, mix(cc, '#ffffff', .2))
@@ -303,56 +329,60 @@ def lane(theme):
         yy, xx = np.mgrid[0:H, 0:W]
         p.blend(np.clip(1 - np.hypot(xx - 113, (yy - 58)) / 26, 0, .8), '#ffe2a3', .45)
         p.blend(np.clip(1 - np.hypot(xx - 204, (yy - 140) * .9) / 58, 0, .6) * (yy < ground), '#cfeee6', .28)
+        # light lying on the dry stone: lamp, vending machine, doorway
+        down = yy - ground
+        p.blend(np.clip(1 - np.hypot((xx - 112) / 42, (down - 11) / 13), 0, .75) * (down > 0), '#e0bf8c', .42)
+        for x0, x1, reach, cc, a in ((189, 223, 26, '#bfe6e0', .4), (242, 274, 32, '#ffc27a', .55)):
+            inside = (down > 0) & (down < reach) & (xx > x0 - down * .55) & (xx < x1 + down * .55)
+            p.blend(np.where(inside, 1 - down / reach, 0), cc, a)
     coat = {'o': c('#20244a', '#6a5a5a'), 'a': c('#dfe2f2', '#fffaf0'), 'w': '#ffffff', 'p': '#e88a80', 'd': c('#a9b3dc', '#e0d3c0'), 'e': c('#ffc86e', '#3a6a5a')}
     r = np.random.default_rng(6)
-    drops = [(r.random() * W, r.random() * H, r.random()) for _ in range(90)]
     petals = [(r.random() * W, r.random() * H, r.random()) for _ in range(12)]
-    N, frames = 48, []
-    dark = np.array(rgb('#1a2246'))
+    stars = [(int(r.random() * W), int(r.random() * 58), r.random()) for _ in range(90)]
+    # Fireflies wander in closed loops, so the picture repeats without a jump.
+    flies = [(8 + r.random() * (W - 16), 84 + r.random() * 116, 9 + r.random() * 20, 5 + r.random() * 12, 1 + int(r.random() * 2), 1 + int(r.random() * 3), r.random(), 2 + int(r.random() * 3)) for _ in range(20)]
+    if D:
+        stars = [st for st in stars if p.im.getpixel(st[:2]) == clear.getpixel(st[:2]) and math.hypot(st[0] - 134, st[1] - 25) > 13]
+    N, frames = 96 if D else 48, []
     for f in range(N):
         t = f / N
         q = p.copy()
-        s = round(t * 8) / 8
-        q.paste(sway(ivy, s, .8))
-        lantern2 = [(182, 108), (232, 108)]
-        for k, (x, y) in enumerate(lantern2):
+        if D:
+            for x, y, k in stars:
+                tw = math.sin(2 * math.pi * (t * 2 + k * 9))
+                q.dot(x, y, '#f4f1ff' if k > .85 and tw > -.3 else '#a9b3dc' if k > .5 or tw > .6 else '#5c689c')
+            # upstairs neighbours: one light goes out, another comes on
+            if f >= 30:
+                q.rect(141, 73, 5, 6, '#18204a')
+            if f >= 52:
+                q.rect(150, 85, 5, 6, '#ffc86e')
+        s = round(t * 8) / 8 if not D else round(t * 16) / 16
+        q.paste(sway(ivy, s, .8, cycles=2 if D else 1))
+        for k, (x, y) in enumerate([(182, 108), (232, 108)]):
             o = round(math.sin(2 * math.pi * (t * 2 + k * .3)))
             q.rect(x, y - 2, 1, 3, '#2b2230'); q.rect(x + o - 3, y + 1, 7, 1, '#2b2230'); q.rect(x + o - 4, y + 2, 9, 10, c('#ff8a4a', '#d9573f')); q.rect(x + o - 3, y + 2, 3, 10, c('#ffd98a', '#ef8a6a')); q.rect(x + o - 3, y + 12, 7, 1, '#2b2230')
-        # cat on the crate: blink and tail
+        # cat on the crate: blink and tail; at night it looks up when a firefly comes by
         cx, cy = 156, 145
-        rows = [rw.replace('e', 'o') if f in (20, 21, 40) else rw for rw in SIT]
-        if f in (20, 21, 40):
-            rows[5] = 'oaaaaaaaaaao'
+        up = D and 34 <= f < 66
+        rows = LOOK_UP if up else SIT
+        if f in ((12, 13, 46, 84, 85) if D else (20, 21, 40)):
+            rows = [rw.replace('e', 'a') if j == (4 if up else 5) else rw.replace('e', 'o') for j, rw in enumerate(rows)]
         q.sprite(cx, cy, rows, coat)
-        o = [0, 1, 2, 2, 1, 0][(f // 4) % 6]
+        o = [0, 1, 2, 2, 1, 0][(f // (6 if D else 4)) % 6]
         q.line([(cx + 11, cy + 16), (cx + 16, cy + 16), (cx + 19, cy + 13 - o), (cx + 19, cy + 9 - o)], coat['o'], 3)
         q.line([(cx + 11, cy + 16), (cx + 16, cy + 16), (cx + 19, cy + 13 - o), (cx + 19, cy + 10 - o)], coat['a'])
         if D:
-            # vending light flicker, wet reflections
-            if f in (10, 12, 13):
-                q.blend((np.mgrid[0:H, 0:W][0] > vy + 7) * (np.mgrid[0:H, 0:W][0] < vy + 34) * (np.abs(np.mgrid[0:H, 0:W][1] - vx - 16) < 14) * 1.0, '#8fa0c0', .35)
-            a = np.array(q.im).astype(float)
-            for y in range(ground + 2, H):
-                d = y - ground
-                src = a[ground - int(d * 1.5), :, :3]
-                off = int(round(math.sin(2 * math.pi * t * 2 + y * 1.1) * (1 + d * .04)))
-                k = .62 * (1 - d / 60)
-                puddle = np.array([.35 + .65 * (wave(x + y * 1.6, 26, 44) > -.25) for x in range(W)])[:, None]
-                a[y, :, :3] = a[y, :, :3] * (1 - k * puddle) + np.roll(src, off, axis=0) * k * puddle
-            q.set(a.round())
-            for x, y, k in drops:
-                sp = 6 if k > .5 else 5
-                yy = (y + t * H * sp) % H
-                xx = (x - yy * .18) % W
-                cc = '#8d99c8' if k > .5 else '#5d6aa0'
-                for j in range(5 if k > .5 else 3):
-                    q.dot(xx - j * .18 * -1, yy - j, cc)
-            for i in range(14):
-                u = (t * 4 + hash1(i, 70)) % 1
-                x, y = hash1(i + int(t * 4 + hash1(i, 70)) % 4 * 40, 71) * W, ground + 5 + hash1(i + int(t * 4 + hash1(i, 70)) % 4 * 40, 72) * 30
-                w = 1 + int(u * 4)
-                if u < .7:
-                    q.dot(x - w, y, '#aab5dc'); q.dot(x + w, y, '#aab5dc'); q.rect(x - w + 1, y - 1, max(1, w * 2 - 1), 1, '#6c76aa')
+            # moths around the street lamp
+            for k in range(2):
+                a = 2 * math.pi * (t * (3 + k) + k * .5)
+                q.dot(113 + math.cos(a) * (6 + k * 3), 57 + math.sin(a * 2) * 3 + k, '#f3ead6')
+            for x, y, ax, ay, nx, ny, k, nb in flies:
+                x += math.sin(2 * math.pi * (t * nx + k)) * ax
+                y += math.sin(2 * math.pi * (t * ny + k * 3.7)) * ay
+                firefly(q, x, y, .5 + .5 * math.sin(2 * math.pi * (t * nb + k * 5)))
+            # this one comes to say hello to the cat
+            u = min(1, max(0, (f - 22) / 56))
+            firefly(q, 214 - 96 * u, 132 - 14 * math.sin(math.pi * u) + math.sin(2 * math.pi * u * 3) * 3, min(1, u * 9, (1 - u) * 9) * (.7 + .3 * math.sin(2 * math.pi * u * 5)))
         else:
             birds(q, t, f, [(124, 22), (134, 27), (144, 20)])
             for x, y, k in petals:

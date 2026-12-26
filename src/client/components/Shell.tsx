@@ -17,7 +17,17 @@ export const NAV = [
   { href: '/tools', label: 'Tools', key: '3' },
   { href: '/papers', label: 'Papers', key: '4' },
   { href: '/vault', label: 'My Vault', key: '5' },
+  { href: '/about', label: 'About', key: '6' },
 ] as const;
+
+/** A pixel arrow leaning right. It is the whole About tab, and marks links that leave the site. */
+export function ArrowIcon({ className = 'h-3 w-3' }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 12 12" shapeRendering="crispEdges" className={className} fill="currentColor">
+      <path d="M3 0h9v9h-3V5H8v1H7v1H6v1H5v1H4v1H3v1H2v1H0v-2h1V9h1V8h1V7h1V6h1V5h1V4h1V3H3z" />
+    </svg>
+  );
+}
 
 /** Shared look for the bordered cells in the header. */
 const cell = 'h-9 items-center gap-2 border border-line bg-surface/80 px-3 text-sm text-muted transition-colors duration-200 hover:border-faint hover:text-ink';
@@ -176,7 +186,10 @@ function MobileMenu({ open, onClose, onSearch, onTheme }: { open: boolean; onClo
                   aria-current={path === item.href ? 'page' : undefined}
                   className={`display flex items-baseline justify-between py-4 text-3xl ${path === item.href ? 'text-accent' : 'text-ink'}`}
                 >
-                  {item.label}
+                  <span className="flex items-center gap-3">
+                    {item.label}
+                    {item.href === '/about' && <ArrowIcon className="h-4 w-4" />}
+                  </span>
                   <span className="label text-faint">0{item.key}</span>
                 </Link>
               </li>
@@ -242,9 +255,17 @@ export function Header({ onSearch, onTheme }: { onSearch: () => void; onTheme: (
                   <Link
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex items-center gap-1.5 px-3 text-sm transition-colors duration-200 ${active ? 'bg-line text-ink' : 'text-muted hover:text-ink'}`}
+                    title={item.href === '/about' ? 'About vAult' : undefined}
+                    className={`group/tab flex items-center gap-1.5 whitespace-nowrap px-2 text-sm transition-colors duration-200 lg:px-3 ${active ? 'bg-line text-ink' : 'text-muted hover:text-ink'}`}
                   >
-                    {item.label}
+                    {item.href === '/about' ? (
+                      <>
+                        <ArrowIcon className="h-3 w-3 transition-transform duration-200 ease-out-soft group-hover/tab:-translate-y-px group-hover/tab:translate-x-px group-hover/tab:text-accent" />
+                        <span className="sr-only">{item.label}</span>
+                      </>
+                    ) : (
+                      item.label
+                    )}
                     {item.href === '/vault' && items.length > 0 && <span className="label text-accent">{items.length}</span>}
                     <span className="label hidden text-faint xl:inline" aria-hidden="true">
                       {item.key}
@@ -283,7 +304,7 @@ export function Header({ onSearch, onTheme }: { onSearch: () => void; onTheme: (
 export function Footer() {
   const hints: [string, string][] = [
     ['K', 'Search'],
-    ['1–5', 'Sections'],
+    ['1–6', 'Sections'],
     ['R', 'Refresh'],
     ['T', 'Theme'],
     ['Esc', 'Close'],
@@ -302,8 +323,8 @@ export function Footer() {
         <div className="md:col-span-4">
           <p className="label text-faint">Sources</p>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            Publisher RSS feeds, Google News, Hacker News (Algolia API), Product Hunt, arXiv API and Hugging Face Papers. Thank you to arXiv for use of its open access
-            interoperability.
+            Publisher RSS feeds, Google News, Hacker News (Algolia API), Product Hunt, GitHub, arXiv API, Hugging Face Papers and alphaXiv. Thank you to arXiv for use of its
+            open access interoperability.
           </p>
         </div>
         <div className="md:col-span-3">

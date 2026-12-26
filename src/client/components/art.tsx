@@ -5,7 +5,7 @@
 /** Where to keep the picture anchored when its box is a different shape. */
 type Focus = string;
 
-function Scene({ name, className = '', focus = '50% 100%', eager = false }: { name: string; className?: string; focus?: Focus; eager?: boolean }) {
+export function Scene({ name, className = '', focus = '50% 100%', eager = false }: { name: string; className?: string; focus?: Focus; eager?: boolean }) {
   return (
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcSet={`/art/${name}-still.webp`} />
@@ -44,21 +44,31 @@ export function HeroArt() {
   );
 }
 
-export type BannerName = 'news' | 'tools' | 'papers' | 'vault';
-
-const BANNER_FOCUS: Record<BannerName, Focus> = { news: '70% 100%', tools: '72% 100%', papers: '80% 100%', vault: '84% 100%' };
-
-/** The strip of scenery behind a page title. */
-export function BannerArt({ name }: { name: BannerName }) {
+/** About: a rooftop in Delhi, under string lights at night and kites in the morning. */
+export function RooftopArt() {
   return (
     <>
-      <Themed name={name} focus={BANNER_FOCUS[name]} />
-      <div aria-hidden="true" className="banner-scrim absolute inset-0" />
+      <Themed name="about" focus="76% 100%" />
+      <div aria-hidden="true" className="hero-scrim absolute inset-0" />
     </>
   );
 }
 
-/** Today, under the news: a cat in a back lane, in the rain at night and in the sun by day. */
+export type BannerName = 'news' | 'tools' | 'papers' | 'vault';
+
+const BANNER_FOCUS: Record<BannerName, Focus> = { news: '70% 100%', tools: '72% 100%', papers: '80% 100%', vault: '84% 100%' };
+
+/** The strip of scenery behind a page title, or under it on a phone if there it stands alone. */
+export function BannerArt({ name, plainOnPhones = false }: { name: BannerName; plainOnPhones?: boolean }) {
+  return (
+    <>
+      <Themed name={name} focus={BANNER_FOCUS[name]} />
+      <div aria-hidden="true" className={`banner-scrim absolute inset-0 ${plainOnPhones ? 'max-md:hidden' : ''}`} />
+    </>
+  );
+}
+
+/** Today, under the news: a cat in a back lane, among fireflies at night and in the sun by day. */
 export function LaneArt() {
   return <Themed name="lane" focus="62% 100%" />;
 }

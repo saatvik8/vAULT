@@ -137,17 +137,22 @@ export function Signal({ points, comments, href, unit = 'points' }: { points?: n
 
 /** Page title over its own strip of scenery. Full width, so render it outside <Page>. */
 export function PageHeader({ art, eyebrow, title, intro, children }: { art: BannerName; eyebrow: string; title: string; intro: string; children?: ReactNode }) {
+  // The workshop is busy right down to the floor, so there the buttons go up on its roof, and on
+  // a phone it gets a strip of its own under the words.
+  const busy = art === 'tools';
   return (
     <header className="relative -mt-14 overflow-hidden border-b border-line bg-bg">
-      <BannerArt name={art} />
-      <div className="rise relative mx-auto flex max-w-[1280px] flex-col justify-end px-5 pb-8 pt-28 md:min-h-[26rem] md:px-10 md:pb-10 md:pt-32">
+      <div className={busy ? 'absolute inset-x-0 bottom-0 h-52 md:inset-0 md:h-auto' : ''}>
+        <BannerArt name={art} plainOnPhones={busy} />
+      </div>
+      <div className={`rise relative mx-auto flex max-w-[1280px] flex-col justify-end px-5 pt-28 md:min-h-[26rem] md:px-10 md:pb-10 md:pt-32 ${busy ? 'pb-60' : 'pb-8'}`}>
         <p className="label text-ink">{eyebrow}</p>
         <div className="mt-4 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="display text-4xl leading-none md:text-6xl">{title}</h1>
-            <p className="mt-4 max-w-xl text-[0.9375rem] leading-relaxed text-ink/90">{intro}</p>
+            <p className={`mt-4 text-[0.9375rem] leading-relaxed text-ink/90 ${busy ? 'max-w-sm' : 'max-w-xl'}`}>{intro}</p>
           </div>
-          {children && <div className="shrink-0 self-start border border-line bg-bg/90 p-2 md:self-auto">{children}</div>}
+          {children && <div className={`shrink-0 self-start border border-line bg-bg/90 p-2 ${busy ? 'md:absolute md:right-10 md:top-[3.9rem]' : 'md:self-auto'}`}>{children}</div>}
         </div>
       </div>
     </header>

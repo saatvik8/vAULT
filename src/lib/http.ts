@@ -13,26 +13,32 @@ export function target(url: string): string {
 }
 
 /** Fetch as text, with one more try when the source hiccups quickly (dropped connection, 5xx). */
-export async function fetchText(url: string, accept = '*/*'): Promise<string> {
-  if (process.env.VAULT_OFFLINE === '1') throw new Error('offline mode (VAULT_OFFLINE=1)');
+export async function fetchText(url: string, accept = '*/*', headers: Record<string, string> = {}): Promise<string> {
   const started = Date.now();
   try {
-    return await once(url, accept);
+    return await once(url, { ...headers, accept });
   } catch (err) {
     const retry = /^(network error|HTTP 5)/.test((err as Error).message) && Date.now() - started < 3000;
     if (!retry) throw err;
     await new Promise((r) => setTimeout(r, 300));
-    return once(url, accept);
+    return once(url, { ...headers, accept });
   }
 }
 
-async function once(url: string, accept: string): Promise<string> {
-  let res: Response;
+async function once(url: string, headers: Record<string, string>): Promise<string> {
+  const res = await request(url, { headers });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+}
+
+/** The response as it came, whatever its status. */
+export async function request(url: string, init: { headers?: Record<string, string>; redirect?: RequestRedirect } = {}): Promise<Response> {
+  if (process.env.VAULT_OFFLINE === '1') throw new Error('offline mode (VAULT_OFFLINE=1)');
   try {
-    res = await fetch(target(url), {
-      headers: { 'user-agent': USER_AGENT, accept },
+    return await fetch(target(url), {
+      headers: { 'user-agent': USER_AGENT, ...init.headers },
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      redirect: 'follow',
+      redirect: init.redirect ?? 'follow',
       cache: 'no-store', // Vault has its own cache (src/lib/cache.ts)
     });
   } catch (err) {
@@ -40,12 +46,10 @@ async function once(url: string, accept: string): Promise<string> {
     if (e.name === 'TimeoutError') throw new Error(`timed out after ${TIMEOUT_MS / 1000}s`);
     throw new Error(e.cause?.code ? `network error (${e.cause.code})` : 'network error');
   }
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.text();
 }
 
-export async function fetchJson<T>(url: string): Promise<T> {
-  const text = await fetchText(url, 'application/json');
+export async function fetchJson<T>(url: string, headers?: Record<string, string>): Promise<T> {
+  const text = await fetchText(url, 'application/json', headers);
   try {
     return JSON.parse(text) as T;
   } catch {

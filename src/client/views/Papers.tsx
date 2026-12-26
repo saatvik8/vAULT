@@ -6,25 +6,34 @@ import type { Feed, Paper } from '../../lib/types';
 import { useFeed } from '../api';
 import { PaperRow } from '../components/cards';
 import { Page } from '../components/Shell';
-import { Chip, EmptyState, FeedBody, FeedNotice, PageHeader, ShowMore, Tabs, Updated, useNow } from '../components/ui';
+import { Chip, EmptyState, External, FeedBody, FeedNotice, PageHeader, ShowMore, Tabs, Updated, useNow } from '../components/ui';
 import { setQuery, useLocation } from '../router';
 
 const PAGE = 20;
+const NOTE: Record<PaperView, string> = {
+  trending: 'Ranked by Hugging Face upvotes and comments, weighted towards recent papers.',
+  latest: 'Newest submissions in cs.AI, cs.LG, cs.CL and cs.CV. Papers the community has upvoted are marked.',
+  alphaxiv: 'What people on alphaXiv are reading now, in its own order, with its likes and views. Open a paper there to ask questions about it or join the discussion.',
+};
 
 export function PapersPage() {
   const feed = useFeed<Feed<Paper>>('/api/papers');
   const { query } = useLocation();
   const now = useNow();
-  const view: PaperView = query.get('view') === 'latest' ? 'latest' : 'trending';
+  const asked = query.get('view');
+  const view: PaperView = asked === 'latest' || asked === 'alphaxiv' ? asked : 'trending';
   const signalOnly = query.get('signal') === '1';
   const [shown, setShown] = useState(PAGE);
   useEffect(() => setShown(PAGE), [view, signalOnly]);
 
-  const items = useMemo(() => (feed.data ? queryPapers(feed.data.items, { view, signalOnly }) : []), [feed.data, view, signalOnly]);
+  const listed = useMemo(() => (feed.data ? queryPapers(feed.data.items, { view, signalOnly }) : []), [feed.data, view, signalOnly]);
+  // If alphaXiv can't be reached, its tab still has something to read there.
+  const standIn = view === 'alphaxiv' && listed.length === 0;
+  const items = useMemo(() => (standIn && feed.data ? queryPapers(feed.data.items, { view: 'trending' }).filter((p) => p.alphaUrl).slice(0, PAGE) : listed), [standIn, feed.data, listed]);
 
   return (
     <>
-      <PageHeader art="papers" eyebrow="04 · Papers" title="Papers" intro="Research worth your time: ranked by community signal rather than every new submission. From Hugging Face Papers and arXiv.">
+      <PageHeader art="papers" eyebrow="04 · Papers" title="Papers" intro="Research worth your time: ranked by community signal rather than every new submission. From Hugging Face Papers, alphaXiv and arXiv.">
         <Updated meta={feed.data?.meta} state={feed} />
       </PageHeader>
       <Page>
@@ -35,6 +44,7 @@ export function PapersPage() {
             onChange={(v) => setQuery({ view: v === 'trending' ? null : v, signal: null })}
             options={[
               { value: 'trending', label: 'Trending' },
+              { value: 'alphaxiv', label: 'alphaXiv' },
               { value: 'latest', label: 'Latest' },
             ]}
           />
@@ -43,27 +53,30 @@ export function PapersPage() {
               With community signal only
             </Chip>
           )}
+          {view === 'alphaxiv' && (
+            <External href="https://www.alphaxiv.org/" className="label wipe normal-case text-muted hover:text-ink">
+              Open alphaXiv ↗
+            </External>
+          )}
         </div>
 
         <FeedBody state={feed} rows={6}>
           {(data) => (
             <>
               <FeedNotice meta={data.meta} hasSample={data.items.some((i) => i.sample)} />
-              <p className="label mt-6 text-faint">
-                {view === 'trending'
-                  ? 'Ranked by Hugging Face upvotes and comments, weighted towards recent papers.'
-                  : 'Newest submissions in cs.AI, cs.LG, cs.CL and cs.CV. Papers the community has upvoted are marked.'}
+              <p className="mt-6 max-w-3xl text-[0.8125rem] leading-relaxed text-muted">
+                {standIn && items.length > 0 ? 'alphaXiv’s own list isn’t available at the moment, so these are the papers trending on Hugging Face. Each one opens on alphaXiv.' : NOTE[view]}
               </p>
               {items.length === 0 ? (
                 <EmptyState
-                  title={view === 'trending' ? 'No trending papers right now' : 'No papers match'}
+                  title={view === 'latest' ? 'No papers match' : 'No trending papers right now'}
                   hint={
-                    view === 'trending'
+                    view !== 'latest'
                       ? 'Community signal isn’t available at the moment. The Latest view still lists new submissions.'
                       : 'No recent submissions have community upvotes yet. Turn the filter off to see everything.'
                   }
                 >
-                  {view === 'trending' ? (
+                  {view !== 'latest' ? (
                     <Chip active={false} onClick={() => setQuery({ view: 'latest' })}>
                       Go to Latest
                     </Chip>
@@ -80,7 +93,7 @@ export function PapersPage() {
                   </p>
                   <ul>
                     {items.slice(0, shown).map((paper, i) => (
-                      <PaperRow key={paper.id} paper={paper} index={i % PAGE} now={now} rank={view === 'trending' ? i + 1 : undefined} />
+                      <PaperRow key={paper.id} paper={paper} index={i % PAGE} now={now} rank={view === 'latest' ? undefined : i + 1} onAlpha={view === 'alphaxiv'} />
                     ))}
                   </ul>
                   <ShowMore shown={shown} total={items.length} onMore={() => setShown((s) => s + PAGE)} />

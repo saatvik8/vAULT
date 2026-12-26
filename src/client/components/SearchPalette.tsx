@@ -5,12 +5,13 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { matches, searchAll, tokenize } from '../../lib/query';
-import type { SearchResults } from '../../lib/types';
+import type { SearchResults, Tool } from '../../lib/types';
 import { getJson } from '../api';
 import { useCustomNews } from '../news';
 import { useNavigate } from '../router';
 import { useVault } from '../vault/store';
 import { NAV } from './Shell';
+import { ToolMark } from './tools';
 import { Kbd } from './ui';
 
 interface Option {
@@ -20,6 +21,7 @@ interface Option {
   meta: string;
   href: string;
   external: boolean;
+  tool?: Tool;
 }
 
 export function SearchPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -90,7 +92,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
     return [
       ...saved,
       ...[...results.news, ...own].map((n) => ({ id: `news-${n.id}`, group: 'News', title: n.title, meta: n.source + (n.sample ? ' · sample' : ''), href: n.url || '/news', external: !!n.url })),
-      ...results.tools.map((t) => ({ id: `tool-${t.id}`, group: 'Tools', title: t.name, meta: t.tagline + (t.sample ? ' · sample' : ''), href: t.slug ? `/tools/${t.slug}` : t.url || '/tools?view=new', external: !t.slug && !!t.url })),
+      ...results.tools.map((t) => ({ id: `tool-${t.id}`, group: 'Tools', title: t.name, meta: t.tagline + (t.sample ? ' · sample' : ''), href: t.slug ? `/tools/${t.slug}` : t.url || '/tools?view=new', external: !t.slug && !!t.url, tool: t })),
       ...results.papers.map((p) => ({ id: `paper-${p.id}`, group: 'Papers', title: p.title, meta: p.authors.slice(0, 2).join(', ') + (p.sample ? ' · sample' : ''), href: p.absUrl || '/papers', external: !!p.absUrl })),
     ];
   }, [q, results, vault.items, custom.feed]);
@@ -174,9 +176,10 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
                   aria-selected={i === active}
                   onMouseMove={() => i !== active && setActive(i)}
                   onClick={() => activate(option)}
-                  className={`mx-2 flex cursor-pointer items-baseline justify-between gap-4 rounded-none px-3 py-2 ${i === active ? 'bg-surface' : ''}`}
+                  className={`mx-2 flex cursor-pointer gap-3 rounded-none px-3 py-2 ${option.tool ? 'items-center' : 'items-baseline'} ${i === active ? 'bg-surface' : ''}`}
                 >
-                  <span className="min-w-0">
+                  {option.tool && <ToolMark tool={option.tool} size="sm" />}
+                  <span className="min-w-0 flex-1">
                     <span className={`block truncate text-base font-medium leading-snug ${i === active ? 'text-accent' : 'text-ink'}`}>{option.title}</span>
                     {option.group !== 'Go to' && option.meta && <span className="block truncate text-[0.8125rem] text-muted">{option.meta}</span>}
                   </span>

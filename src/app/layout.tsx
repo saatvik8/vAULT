@@ -13,14 +13,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: '#0c0c0c' };
 
-// Applies the saved theme before first paint so there is no flash.
-const themeScript = `try{var t=localStorage.getItem('vault:theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`;
+// Runs before first paint, so neither the wrong theme nor the guest homepage flashes by.
+const firstScript = `try{var d=document.documentElement.dataset,t=localStorage.getItem('vault:theme');if(t==='light'||t==='dark')d.theme=t;if(localStorage.getItem('vault:account'))d.account=''}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable} ${GeistPixelSquare.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: firstScript }} />
       </head>
       <body>
         <AppShell>{children}</AppShell>

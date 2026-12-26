@@ -27,7 +27,7 @@ export function LoginPage() {
     const problem = await (signup ? register(email, password) : login(email, password));
     setBusy(false);
     if (problem) setError(problem);
-    else navigate('/vault');
+    else navigate('/');
   };
 
   return (

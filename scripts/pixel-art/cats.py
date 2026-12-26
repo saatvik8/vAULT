@@ -1,0 +1,146 @@
+"""Small cats that turn up in several scenes. a coat, b darker coat, w white, p nose, e eyes."""
+
+COATS = {
+    'ginger': dict(a='#e8944a', b='#b5602c', w='#fff3dc', p='#e88a80', e='#2b2230'),
+    'white': dict(a='#eceaf2', b='#b9bbd0', w='#ffffff', p='#e88a80', e='#3a6a5a'),
+    'black': dict(a='#3b3850', b='#262436', w='#f3ead6', p='#e88a80', e='#ffd24a'),
+    'grey': dict(a='#8d92a8', b='#5f647d', w='#eef0f6', p='#e88a80', e='#ffe08a'),
+    'brown': dict(a='#9a6a48', b='#6d4432', w='#f3e6cf', p='#e88a80', e='#ffe08a'),
+    'cream': dict(a='#f0dcb8', b='#7a5a4a', w='#fffaf0', p='#e88a80', e='#4a86b0'),
+}
+
+# On its hind legs, one paw out in front.
+STAND = [
+    "b......b.....",
+    "ab....ba.....",
+    "aaaaaaaa.....",
+    "aeaaaaea.....",
+    "aaappaaa.....",
+    ".aawwaa.aa...",
+    "..aaaaaaaa...",
+    "..awwaaa.....",
+    "..awwa.......",
+    "..awwaa......",
+    "b.aaaaa......",
+    "b.aaaaa......",
+    ".baa.aa......",
+    "..ww.ww......",
+]
+WALK = [[
+    "b......b......b.",
+    "b......ab....ba.",
+    "b......aaaaaaaa.",
+    ".b.....aeaaaaea.",
+    "..aaaaaaaappaaa.",
+    "..aaaaaaaawwaa..",
+    "..aaaaaaaaaaa...",
+    "..abbaaaaaaa....",
+    "..aa..aa.aa.....",
+    ".a..aa...a.a....",
+    ".w...w..w...w...",
+], [
+    ".b.....b......b.",
+    ".b.....ab....ba.",
+    ".b.....aaaaaaaa.",
+    ".b.....aeaaaaea.",
+    "..aaaaaaaappaaa.",
+    "..aaaaaaaawwaa..",
+    "..aaaaaaaaaaa...",
+    "..abbaaaaaaa....",
+    "...aa....aa.....",
+    "...aa....aa.....",
+    "...ww....ww.....",
+]]
+SIT = [
+    "b......b..",
+    "ab....ba..",
+    "aaaaaaaa..",
+    "aeaaaaea..",
+    "aaappaaa..",
+    ".aawwaa...",
+    "..aaaa....",
+    ".aawwaa...",
+    ".aawwaaa..",
+    "aaawwaaa..",
+    "aaawwaaa.b",
+    "aaaaaaaabb",
+    ".ww..wwbb.",
+]
+# Washing a paw.
+LICK = [[
+    "b......b..",
+    "ab....ba..",
+    "aaaaaaaa..",
+    "abbaabba..",
+    "aaappaaa..",
+    ".aawwaaww.",
+    "..aaaaaaa.",
+    ".aawwaa...",
+    ".aawwaaa..",
+    "aaawwaaa..",
+    "aaawwaaa.b",
+    "aaaaaaaabb",
+    ".ww..wwbb.",
+], [
+    "..........",
+    "b......b..",
+    "ab....ba..",
+    "aaaaaaaa..",
+    "abbaabbaw.",
+    "aaappaaww.",
+    ".aawpaaaa.",
+    ".aawwaaa..",
+    ".aawwaaa..",
+    "aaawwaaa..",
+    "aaawwaaa.b",
+    "aaaaaaaabb",
+    ".ww..wwbb.",
+]]
+# Asleep.
+CURL = [
+    "......aaaaa...",
+    "b..b.aaaaaaa..",
+    "abbaaaabaabaa.",
+    "aaaaaaaabaaaaa",
+    "bapbaaaaaaaaab",
+    ".aaaaaabbbbbb.",
+]
+# Just the head, asleep and awake, for looking out of things.
+PEEK = [[
+    "b......b",
+    "ab....ba",
+    "aaaaaaaa",
+    "abbaabba",
+    "aaappaaa",
+], [
+    "b......b",
+    "ab....ba",
+    "aaaaaaaa",
+    "aeaaaaea",
+    "aaappaaa",
+]]
+# In the air, then landing.
+JUMP = [[
+    "b......b.",
+    "ab....ba.",
+    "aaaaaaaa.",
+    "aeaaaaea.",
+    "aaappaaa.",
+    ".aawwaa..",
+    ".aaaaaa..",
+    "aaawwaaab",
+    "a.awwa.ab",
+    "w.aaaa.wb",
+    "..aaaa...",
+    "..w..w...",
+], [
+    "b......b.",
+    "ab....ba.",
+    "aaaaaaaa.",
+    "aeaaaaea.",
+    "aaappaaa.",
+    "aaawwaaa.",
+    "aaawwaaab",
+    "waaaaaawb",
+    ".ww..ww..",
+]]

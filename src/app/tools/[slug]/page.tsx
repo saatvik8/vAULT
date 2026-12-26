@@ -22,6 +22,6 @@ export default async function Page(props: Props) {
   const tool = await find(props);
   if (!tool) notFound();
   return (
-    <ToolPage tool={tool} others={alternatives(tool, SEED_TOOLS)} all={SEED_TOOLS} term={SIGNAL_QUERIES.find((q) => q.slug === tool.slug)?.hn ?? null} measured={SIGNALS_DATE} />
+    <ToolPage tool={tool} others={alternatives(tool, SEED_TOOLS)} term={SIGNAL_QUERIES.find((q) => q.slug === tool.slug)?.hn ?? null} measured={SIGNALS_DATE} />
   );
 }

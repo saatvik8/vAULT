@@ -7,6 +7,7 @@ import { findTasks, queryTools } from '../../lib/query';
 import { isTask, POPULAR_TASKS, TASK_GROUPS, TASK_IDS, TASKS, type TaskId } from '../../lib/tool-tasks';
 import type { Tool } from '../../lib/types';
 import { setQuery, useNavigate } from '../router';
+import { ToolMark } from './tools';
 import { Chip } from './ui';
 
 interface Option {
@@ -14,6 +15,7 @@ interface Option {
   kind: 'task' | 'tool' | 'words';
   title: string;
   hint: string;
+  tool?: Tool;
   go: () => void;
 }
 
@@ -37,7 +39,7 @@ export function TaskSearch({ tools, task, q }: { tools: Tool[]; task: TaskId | n
     const named = queryTools(tools, {}).filter((t) => `${t.name} ${t.was ?? ''}`.toLowerCase().includes(typed.toLowerCase())).slice(0, 4);
     return [
       ...findTasks(typed, 5).map((id): Option => ({ id: `task-${id}`, kind: 'task', title: TASKS[id].label, hint: `${count(id)} tools`, go: () => pick(id) })),
-      ...named.map((t): Option => ({ id: `tool-${t.slug}`, kind: 'tool', title: t.name, hint: t.was && !t.name.toLowerCase().includes(typed.toLowerCase()) ? `was ${t.was}` : t.category, go: () => navigate(`/tools/${t.slug}`) })),
+      ...named.map((t): Option => ({ id: `tool-${t.slug}`, kind: 'tool', tool: t, title: t.name, hint: t.was && !t.name.toLowerCase().includes(typed.toLowerCase()) ? `was ${t.was}` : t.category, go: () => navigate(`/tools/${t.slug}`) })),
       {
         id: 'words',
         kind: 'words',
@@ -106,9 +108,10 @@ export function TaskSearch({ tools, task, q }: { tools: Tool[]; task: TaskId | n
               onMouseDown={(e) => e.preventDefault()}
               onMouseMove={() => i !== active && setActive(i)}
               onClick={o.go}
-              className={`flex cursor-pointer items-baseline justify-between gap-4 px-4 py-2.5 ${i === active ? 'bg-surface text-accent' : 'text-ink'}`}
+              className={`flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2 ${i === active ? 'bg-surface text-accent' : 'text-ink'}`}
             >
-              <span className="min-w-0 truncate">{o.title}</span>
+              {o.tool && <ToolMark tool={o.tool} size="xs" />}
+              <span className="min-w-0 flex-1 truncate">{o.title}</span>
               <span className="label shrink-0 text-faint">
                 {o.kind === 'tool' ? 'Tool · ' : ''}
                 {o.hint}

@@ -239,6 +239,21 @@ def grass(p, x0, x1, base, tall, cols, seed, t=0.0, every=1.0, lean=1.0, amp=1.4
             p.dot(round(x + bend * u * u), round(y - k), c)
 
 
+def cut(layer, bottom, right=None):
+    """Keep only the part of a layer above and to the left of these edges."""
+    a = np.array(layer.im)
+    a[bottom:] = 0
+    if right is not None:
+        a[:, right:] = 0
+    q = Px(layer.w, layer.h)
+    q.set(a)
+    return q
+
+
+def save_cutout(name, layer, out):
+    layer.im.save(f'{out}/{name}.webp', lossless=True, quality=100, method=6)
+
+
 def save(name, frames, ms, out):
     ims = [f.im.convert('RGB') for f in frames]
     ims[0].save(f'{out}/{name}.webp', save_all=True, append_images=ims[1:], duration=ms, loop=0, lossless=True, quality=100, method=6, minimize_size=True)

@@ -5,7 +5,7 @@ import { TASKS } from '../../lib/tool-tasks';
 import type { Tool } from '../../lib/types';
 import { NewsBrief } from '../components/cards';
 import { Page } from '../components/Shell';
-import { CompareButton, CompareTray, DirectoryCard, PRICING, saved, ToolMark } from '../components/tools';
+import { CompareButton, CompareTrayLoader, DirectoryCard, PRICING, saved, ToolMark } from '../components/tools';
 import { External, PageHeader, SaveButton, useNow } from '../components/ui';
 import { useNews } from '../news';
 import { Link } from '../router';
@@ -19,7 +19,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function ToolPage({ tool, others, all, term, measured }: { tool: Tool; others: Tool[]; all: Tool[]; term: string | null; measured: string }) {
+export function ToolPage({ tool, others, term, measured }: { tool: Tool; others: Tool[]; term: string | null; measured: string }) {
   const news = useNews();
   const now = useNow();
   const stories = useMemo(() => {
@@ -114,7 +114,7 @@ export function ToolPage({ tool, others, all, term, measured }: { tool: Tool; ot
           </section>
         )}
       </Page>
-      <CompareTray tools={all} />
+      <CompareTrayLoader />
     </>
   );
 }

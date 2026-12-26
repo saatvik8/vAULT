@@ -1,0 +1,98 @@
+/* The homepage hero for people who are signed in: a big clock over the scenery.
+   The picture is laid out by hand here, not with object-fit, because one of the clocks
+   stands behind the mountain (or the oak) and has to line up with it exactly. */
+
+.day { --H: clamp(41rem, 100vh - 4.5rem, 54rem); --w: max(100vw, calc(var(--H) * 16 / 9)); --pan: 0.62; --side: max(2.5rem, (100vw - 75rem) / 2); height: var(--H); }
+.day .stage { position: absolute; left: calc((100vw - var(--w)) * var(--pan)); bottom: 0; width: var(--w); aspect-ratio: 16 / 9; }
+.day .stage picture > img, .day .stage > img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; user-select: none; }
+.day .scrim { position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 50%, transparent), color-mix(in srgb, var(--bg) 30%, transparent) 38%, transparent 60%); }
+
+/* The words can land on the hedges by day, or on the snow when the screen is narrow, so there
+   they get a box of their own. */
+html[data-theme="light"] .day .note { width: fit-content; padding: 0.7rem 1rem; background: color-mix(in srgb, var(--bg) 88%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+@media (max-width: 1100px) {
+  .day .note { width: fit-content; padding: 0.7rem 1rem; background: color-mix(in srgb, var(--bg) 80%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+  html[data-theme="light"] .day { --pan: 0.4; }
+}
+
+/* Pixel */
+.clock-pixel { font: clamp(6rem, 15.5vw, 14rem) / 0.86 var(--font-display); letter-spacing: -0.01em; color: #f4f4ff; filter: drop-shadow(0 0.035em 0 rgba(8, 12, 34, 0.55)); }
+html[data-theme="light"] .clock-pixel { color: var(--ink); filter: drop-shadow(0 0.03em 0 rgba(255, 255, 255, 0.55)); }
+
+/* Alarm clock */
+.clock-alarm { --on: #ff7a33; --off: rgba(255, 122, 51, 0.075); display: inline-flex; max-width: 100%; align-items: flex-end; gap: clamp(0.5rem, 1.4vw, 1.25rem); padding: clamp(1rem, 2.2vw, 1.9rem) clamp(1rem, 2.4vw, 2.1rem); background: rgba(9, 10, 22, 0.82); box-shadow: inset 0 0 0 2px #2b2f55; }
+.clock-alarm svg { width: auto; height: clamp(4.75rem, 12.4vw, 11.25rem); min-width: 0; overflow: visible; shape-rendering: crispEdges; }
+.clock-alarm .small { height: clamp(1.75rem, 4.4vw, 4rem); }
+.clock-alarm .lit { fill: var(--on); filter: drop-shadow(0 0 1.2px rgba(255, 122, 51, 0.8)); }
+.clock-alarm .off { fill: var(--off); }
+html[data-theme="light"] .clock-alarm { --on: #1d2b26; --off: rgba(29, 43, 38, 0.06); background: #c4d3bf; box-shadow: inset 0 0 0 2px #8ea38c; }
+html[data-theme="light"] .clock-alarm .lit { filter: none; }
+.clock-alarm, .clock-station { clip-path: polygon(8px 0, calc(100% - 8px) 0, calc(100% - 8px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 8px), 0 calc(100% - 8px), 0 8px, 8px 8px); }
+
+/* Flip board */
+.clock-flip { display: flex; align-items: flex-end; gap: clamp(4px, 0.7vw, 10px); }
+.clock-flip .gap { width: clamp(4px, 1.3vw, 18px); }
+.clock-flip .card { position: relative; width: 0.62em; height: 0.86em; font: clamp(5.4rem, 17vw, 15.25rem) / 0.86 var(--font-flip), monospace; text-align: center; color: #f6ecd4; perspective: 4em; }
+.clock-flip .card.small { font-size: clamp(2.3rem, 6.4vw, 5.75rem); }
+.clock-flip i { position: absolute; inset: 0 0 50% 0; overflow: hidden; font-style: normal; background: #1b1f3d; border: 1px solid #30365f; border-bottom: 0; }
+.clock-flip i.low { inset: 50% 0 0 0; background: #141830; border: 1px solid #30365f; border-top: 2px solid #0a0c1c; }
+.clock-flip i.fold { z-index: 2; transform-origin: 50% 100%; animation: card-fold 0.22s steps(5) forwards; }
+.clock-flip i span { position: absolute; left: 0; right: 0; top: 0.012em; height: 0.86em; line-height: 0.86em; }
+.clock-flip i.low span { top: auto; bottom: -0.012em; }
+@keyframes card-fold { to { transform: scaleY(0); } }
+html[data-theme="light"] .clock-flip .card { color: #15233a; }
+html[data-theme="light"] .clock-flip i { background: #fffdf6; border-color: #c9d3dc; }
+html[data-theme="light"] .clock-flip i.low { background: #efeee6; border-color: #c9d3dc; border-top-color: #9fb0c0; }
+
+/* Station board */
+.clock-station { display: inline-block; max-width: 100%; padding: clamp(0.875rem, 1.7vw, 1.5rem); background: rgba(9, 10, 22, 0.84); box-shadow: inset 0 0 0 2px #2b2f55; }
+.clock-station svg { display: block; width: clamp(18rem, 46vw, 41rem); max-width: 100%; height: auto; }
+.clock-station circle { fill: rgba(255, 196, 110, 0.085); }
+.clock-station .lit { fill: #ffc46e; }
+.clock-station .second { fill: #ff7a33; }
+html[data-theme="light"] .clock-station { background: rgba(255, 255, 255, 0.72); box-shadow: inset 0 0 0 2px #bdd1e3; }
+html[data-theme="light"] .clock-station circle { fill: rgba(15, 42, 80, 0.075); }
+html[data-theme="light"] .clock-station .lit { fill: #17406f; }
+html[data-theme="light"] .clock-station .second { fill: #e0702a; }
+
+/* Arcade: the time is drawn twice, once as a thick shadow */
+.clock-arcade { position: relative; display: inline-block; padding: 0.05em 0.12em 0.12em 0; font: clamp(3rem, 8.3vw, 7.6rem) / 1 var(--font-arcade), monospace; letter-spacing: 0.07em; }
+.clock-arcade::before { content: var(--time); position: absolute; color: #2a1d52; text-shadow: 0.03em 0.03em 0 #2a1d52, 0.06em 0.06em 0 #2a1d52, 0.09em 0.09em 0 #2a1d52, 0.12em 0.12em 0 #160f33; }
+.clock-arcade span { position: relative; display: block; color: transparent; background: linear-gradient(#fff8e6 0 14.3%, #ffe9a8 0 28.6%, #ffd07a 0 42.8%, #ffad6b 0 57%, #ff8a6e 0 71.4%, #f0678a 0 85.7%, #c654a4 0) 0 0 / 100% 87.5%; -webkit-background-clip: text; background-clip: text; }
+html[data-theme="light"] .clock-arcade::before { color: #1d4d7d; text-shadow: 0.03em 0.03em 0 #1d4d7d, 0.06em 0.06em 0 #1d4d7d, 0.09em 0.09em 0 #1d4d7d, 0.12em 0.12em 0 #123457; }
+html[data-theme="light"] .clock-arcade span { background-image: linear-gradient(#ffffff 0 14.3%, #fdf6d8 0 28.6%, #ffe7a3 0 42.8%, #ffd06b 0 57%, #ffb44a 0 71.4%, #f79433 0 85.7%, #e87326 0); }
+
+/* Behind the summit: hours and minutes either side of the peak, or behind the oak's leaves */
+.day .behind { position: absolute; font: 700 var(--fs) / 1 var(--font-summit), monospace; color: #e9ecff; white-space: nowrap; user-select: none; }
+.day[data-clock="summit"] { --h: calc(var(--w) * 0.5625); --fs: min(calc(var(--w) * 0.2), 36vw); }
+.day[data-clock="summit"] .scrim { background: none; }
+html:not([data-theme="light"]) .day[data-clock="summit"] { --w: max(100vw, 1530px); }
+html:not([data-theme="light"]) .day[data-clock="summit"] .stage { left: min(calc((100vw - var(--w)) * var(--pan)), calc(100vw - var(--w) * 0.682 - var(--fs) * 1.15 - var(--side))); bottom: auto; top: calc(4.75rem + var(--fs) * 0.46 - var(--h) * 0.274); }
+html:not([data-theme="light"]) .day .behind { top: calc(var(--h) * 0.274 - var(--fs) * 0.665); }
+html:not([data-theme="light"]) .day .behind.hours { right: calc(100% - var(--w) * 0.66); }
+html:not([data-theme="light"]) .day .behind.minutes { left: calc(var(--w) * 0.682); }
+html[data-theme="light"] .day[data-clock="summit"] { --fs: min(16.5rem, 30vw); --x: calc(var(--side) - (100vw - var(--w)) * var(--pan)); }
+html[data-theme="light"] .day .behind { top: calc(var(--h) - var(--H) + 9rem - var(--fs) * 0.17); left: calc(var(--x) - 0.06em); color: #1b4675; }
+html[data-theme="light"] .day .behind.minutes { left: calc(var(--x) + 1.26em); }
+.day[data-clock="summit"] .words { max-width: 21rem; }
+html[data-theme="light"] .day[data-clock="summit"] .words { max-width: 29.5rem; padding-top: calc(var(--fs) * 0.7); }
+@media (max-width: 1100px) {
+  html[data-theme="light"] .day[data-clock="summit"] { --fs: 24vw; --pan: 0.2; }
+  html:not([data-theme="light"]) .day[data-clock="summit"] .words { padding-top: calc(var(--fs) * 0.66); }
+}
+/* By night, any narrower and the digits would run into the date, so they go below it. */
+@media (max-width: 1060px) {
+  html:not([data-theme="light"]) .day[data-clock="summit"] { --w: max(1640px, 178vw); --fs: 30vw; }
+  html:not([data-theme="light"]) .day[data-clock="summit"] .stage { top: calc(8.5rem + var(--fs) * 0.46 - var(--h) * 0.274); }
+  html:not([data-theme="light"]) .day[data-clock="summit"] .words { max-width: 29.5rem; padding-top: calc(var(--fs) * 0.66 + 1.25rem); }
+}
+/* On a phone the digits take the whole width, clear of the leaves. */
+@media (max-width: 767px) {
+  .day { --side: 1.25rem; }
+  .day .front.only-light { display: none !important; }
+  html[data-theme="light"] .day[data-clock="summit"] { --fs: 30vw; --pan: 0.3; }
+  html:not([data-theme="light"]) .day[data-clock="summit"] .words { padding-top: calc(var(--fs) * 0.66 + 3.25rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clock-flip i.fold { display: none; }
+}

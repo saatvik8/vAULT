@@ -16,8 +16,10 @@ export const TOOL_CATEGORIES = [
   'productivity',
   'research',
   'agents',
+  'marketing',
   'business',
   'learning',
+  'career',
   'developer',
 ] as const;
 export type ToolCategory = (typeof TOOL_CATEGORIES)[number];
@@ -60,6 +62,10 @@ export interface Tool {
   /** Previous name. */
   was?: string;
   repo?: string;
+  /** Address of its official logo. Without one, the tile shows an initial. */
+  logo?: string;
+  /** A launch that did well enough to be listed in the directory. Nobody has reviewed it. */
+  joined?: boolean;
   /** Measured signals: GitHub stars, and points on Hacker News stories naming it in the past year. */
   stars?: number;
   hnPoints?: number;
@@ -73,7 +79,7 @@ export interface Tool {
 }
 
 export interface Paper {
-  /** arXiv identifier without version, e.g. 2511.01234 */
+  /** arXiv identifier without version, e.g. 2511.01234. A paper found only on alphaXiv has that site's own. */
   id: string;
   title: string;
   authors: string[];
@@ -89,7 +95,48 @@ export interface Paper {
   comments?: number;
   /** Time-decayed community score used for the Trending view. */
   score?: number;
+  /** The paper's page on alphaXiv, where it can be discussed and questioned. */
+  alphaUrl?: string;
+  /** Its place on alphaXiv's list of trending papers, with that site's own counts. */
+  alpha?: { rank: number; likes: number; views: number };
   sample?: boolean;
+}
+
+export interface GitHubProfile {
+  login: string;
+  name: string;
+  bio: string;
+  avatar: string;
+  url: string;
+  location: string;
+  followers: number;
+  following: number;
+  repos: number;
+  /** When the account was opened. */
+  since: string;
+}
+
+export interface Commit {
+  sha: string;
+  message: string;
+  repo: string;
+  url: string;
+  date: string;
+}
+
+/** One square of the contribution calendar; level runs from 0 (none) to 4 (most). */
+export interface ContributionDay {
+  date: string;
+  count: number;
+  level: number;
+}
+
+export interface GitHubCard {
+  profile: GitHubProfile;
+  commits: Commit[];
+  /** The past year, oldest day first, starting on a Sunday. */
+  days: ContributionDay[];
+  fetchedAt: string;
 }
 
 export interface SourceStatus {

@@ -28,9 +28,13 @@ const CATEGORY_RULES: [ToolCategory, RegExp][] = [
   ['image', /\b(image|photo|picture|art|design|logo|illustration|diffusion|drawing)\b/i],
   ['video', /\b(video|animation|film|clip|avatar)\b/i],
   ['audio', /\b(audio|voice|speech|music|podcast|transcri\w+|tts|sound)\b/i],
+  ['marketing', /\b(marketing|seo|ads?(?!-)|advertis\w+|social media|newsletters?|branding)\b/i],
+  ['business', /\b(sales|crm|leads?|customer support|helpdesk|invoices?|legal|contracts?)\b/i],
+  ['career', /\b(resumes?|cv|cover letters?|job search|job applications?|interviews?)\b/i],
   ['writing', /\b(writ(e|ing|er)|copy|essay|blog|grammar|email|translate|translation)\b/i],
   ['research', /\b(research|papers?|search engine|citations?|literature|knowledge base|notes)\b/i],
-  ['productivity', /\b(productivity|calendar|meeting|spreadsheet|slides|docs|notes|inbox|tasks?|crm)\b/i],
+  ['learning', /\b(learn(ing)? (a |to )|tutors?|students?|teachers?|flashcards?|homework|courses?)\b/i],
+  ['productivity', /\b(productivity|calendar|meeting|spreadsheet|slides|docs|notes|inbox|tasks?)\b/i],
   ['developer', /\b(api|sdk|framework|library|inference|gpu|vector|database|hosting|open[- ]source|self-hosted|local|runtime|llm)\b/i],
 ];
 

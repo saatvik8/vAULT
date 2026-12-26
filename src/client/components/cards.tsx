@@ -3,6 +3,7 @@
 // Feed rows for news, tools and papers. Each has a full and a compact form.
 
 import type { NewsItem, Paper, Tool } from '../../lib/types';
+import { ToolMark } from './tools';
 import { External, SampleTag, SaveButton, Signal, Time, stagger } from './ui';
 
 const titleLink = 'transition-colors duration-200 hover:text-accent';
@@ -85,29 +86,36 @@ export function NewsBrief({ item, index, now }: { item: NewsItem; index: number;
 
 export function ToolBrief({ tool, index, now }: { tool: Tool; index: number; now: number }) {
   return (
-    <li className="rise border-b border-line py-4" style={stagger(index)}>
-      <div className="flex items-baseline justify-between gap-4">
-        <h3 className="min-w-0 text-[1.0625rem] font-medium leading-snug tracking-tight">
-          <External href={tool.url} className={`group ${titleLink}`}>
-            {tool.name}
-            {tool.url && arrow}
-          </External>
-        </h3>
-        <span className="label shrink-0 text-accent">{tool.category}</span>
+    <li className="rise flex gap-3.5 border-b border-line py-4" style={stagger(index)}>
+      <ToolMark tool={tool} size="sm" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-4">
+          <h3 className="min-w-0 text-[1.0625rem] font-medium leading-snug tracking-tight">
+            <External href={tool.url} className={`group ${titleLink}`}>
+              {tool.name}
+              {tool.url && arrow}
+            </External>
+          </h3>
+          <span className="label shrink-0 text-accent">{tool.category}</span>
+        </div>
+        <p className="mt-1 text-sm leading-relaxed text-muted">{tool.tagline}</p>
+        <p className="label mt-2 flex flex-wrap items-center gap-x-3 text-faint">
+          {tool.sample && <SampleTag />}
+          {tool.addedAt && <Time iso={tool.addedAt} now={now} />}
+          <Signal points={tool.points} comments={tool.comments} href={tool.discussionUrl} />
+        </p>
       </div>
-      <p className="mt-1 text-sm leading-relaxed text-muted">{tool.tagline}</p>
-      <p className="label mt-2 flex flex-wrap items-center gap-x-3 text-faint">
-        {tool.sample && <SampleTag />}
-        {tool.addedAt && <Time iso={tool.addedAt} now={now} />}
-        <Signal points={tool.points} comments={tool.comments} href={tool.discussionUrl} />
-      </p>
     </li>
   );
 }
 
 /* ── Papers ───────────────────────────────────────────────────────────── */
 
-export function PaperRow({ paper, index, now, rank }: { paper: Paper; index: number; now: number; rank?: number }) {
+const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n));
+
+/** `onAlpha`: the row belongs to the alphaXiv list, so it opens there and shows that site's counts. */
+export function PaperRow({ paper, index, now, rank, onAlpha = false }: { paper: Paper; index: number; now: number; rank?: number; onAlpha?: boolean }) {
+  const main = (onAlpha && paper.alphaUrl) || paper.absUrl;
   return (
     <li className="rise border-b border-line py-7 md:grid md:grid-cols-[10rem_1fr_auto] md:gap-8" style={stagger(index)}>
       <div className="label flex flex-wrap items-center gap-x-3 gap-y-1 text-muted md:flex-col md:items-start md:pt-1.5">
@@ -117,9 +125,9 @@ export function PaperRow({ paper, index, now, rank }: { paper: Paper; index: num
       </div>
       <div className="mt-2 min-w-0 md:mt-0">
         <h3 className="text-lg font-medium leading-snug tracking-tight md:text-xl">
-          <External href={paper.absUrl} className={`group ${titleLink}`}>
+          <External href={main} className={`group ${titleLink}`}>
             {paper.title}
-            {paper.absUrl && arrow}
+            {main && arrow}
           </External>
         </h3>
         <p className="mt-1.5 text-sm text-muted">{authorsLine(paper.authors)}</p>
@@ -138,13 +146,25 @@ export function PaperRow({ paper, index, now, rank }: { paper: Paper; index: num
         )}
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
           {paper.sample && <SampleTag />}
-          {(paper.upvotes ?? 0) > 0 && (
+          {onAlpha && paper.alpha ? (
             <span className="label text-accent">
               <span aria-hidden="true">▲ </span>
-              {paper.upvotes} upvotes{paper.comments ? ` · ${paper.comments} comments` : ''}
+              {compact(paper.alpha.likes)} {paper.alpha.likes === 1 ? 'like' : 'likes'} · {compact(paper.alpha.views)} views
             </span>
+          ) : (
+            (paper.upvotes ?? 0) > 0 && (
+              <span className="label text-accent">
+                <span aria-hidden="true">▲ </span>
+                {paper.upvotes} upvotes{paper.comments ? ` · ${paper.comments} comments` : ''}
+              </span>
+            )
           )}
-          {paper.absUrl && (
+          {paper.alphaUrl && (
+            <External href={paper.alphaUrl} className="label wipe normal-case text-muted hover:text-ink" label={`Discuss ${paper.title} on alphaXiv`}>
+              alphaXiv ↗
+            </External>
+          )}
+          {paper.absUrl && paper.absUrl !== paper.alphaUrl && (
             <External href={paper.absUrl} className="label wipe text-muted hover:text-ink" label={`Abstract of ${paper.title}`}>
               Abstract ↗
             </External>

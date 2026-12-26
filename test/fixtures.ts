@@ -93,6 +93,53 @@ export const hfDaily = () => [
   { paper: { title: 'missing id, must be skipped' } },
 ];
 
+/** The part of alphaXiv's front page that is read: a schema.org list in a script tag. */
+export const alphaPage = () => {
+  const item = (id: string, headline: string, hours: number, likes: number, views: number) => ({
+    '@type': 'Article',
+    headline,
+    url: `https://www.alphaxiv.org/abs/${id}`,
+    description: 'We test a list. It has <angles> and\nnew lines. A third sentence.',
+    datePublished: recent(hours).toISOString(),
+    author: [{ '@type': 'Person', name: 'Ada Example' }, { '@type': 'Person', name: 'Di Placeholder' }],
+    interactionStatistic: [
+      { '@type': 'InteractionCounter', interactionType: { '@type': 'ViewAction' }, userInteractionCount: views },
+      ...(likes ? [{ '@type': 'InteractionCounter', interactionType: { '@type': 'LikeAction' }, userInteractionCount: likes }] : []),
+    ],
+  });
+  const list = [item('2611.00001', 'Fixture Paper One: A Study of Things', 20, 243, 2715), item('2611.fixture-post', 'Fixture Post', 30, 0, 14), item('../bad', 'Bad address', 3, 1, 1)];
+  const graph = { '@context': 'https://schema.org', '@graph': [{ '@type': 'WebSite', name: 'alphaXiv' }, { '@type': 'ItemList', name: 'Trending Papers', itemListElement: list.map((i, n) => ({ '@type': 'ListItem', position: n + 1, item: i })) }] };
+  return `<!DOCTYPE html><html><head><title>Explore</title><script type="application/ld+json">${JSON.stringify(graph).replaceAll('<', '\\u003c')}</script></head><body><script>1</script></body></html>`;
+};
+
+export const ghRepos = () => ({
+  items: [
+    { id: 1, name: 'fixture-agent', full_name: 'fixture-org/fixture-agent', html_url: 'https://github.com/fixture-org/fixture-agent', description: '🚀 An open agent that fixes your fixtures :rocket:', homepage: 'https://fixture-agent.test', stargazers_count: 21000, created_at: recent(24 * 60).toISOString(), owner: { type: 'Organization', avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4' }, license: { spdx_id: 'MIT' } },
+    { id: 2, name: 'awesome-fixtures', full_name: 'a/awesome-fixtures', html_url: 'https://github.com/a/awesome-fixtures', description: 'A curated list of AI fixtures', homepage: '', stargazers_count: 90000, created_at: recent(24 * 50).toISOString(), owner: { type: 'User' } },
+    { id: 3, name: 'langchain', full_name: 'langchain-ai/langchain', html_url: 'https://github.com/langchain-ai/langchain', description: 'Already in the directory, so it stays out', homepage: 'https://www.langchain.com', stargazers_count: 99000, created_at: recent(24 * 40).toISOString(), owner: { type: 'Organization' } },
+    { id: 4, name: 'local-voice', full_name: 'someone/local-voice', html_url: 'https://github.com/someone/local-voice', description: 'Talk to your computer without the cloud', homepage: null, stargazers_count: 6100, created_at: recent(24 * 20).toISOString(), owner: { type: 'User', avatar_url: 'https://avatars.githubusercontent.com/u/2?v=4' }, license: { spdx_id: 'NOASSERTION' } },
+    { id: 5, name: 'zh', full_name: 'someone/zh', html_url: 'https://github.com/someone/zh', description: '一个用于测试的人工智能工具，功能非常强大', homepage: null, stargazers_count: 61000, created_at: recent(24 * 20).toISOString(), owner: { type: 'User' } },
+    { id: 6, name: 'small', full_name: 'someone/small', html_url: 'https://github.com/someone/small', description: 'A nice AI tool with few stars so far', homepage: null, stargazers_count: 900, created_at: recent(24 * 20).toISOString(), owner: { type: 'User' } },
+  ],
+});
+
+export const ghUser = () => ({ login: 'saatvik8', name: 'Fixture Name', bio: 'A bio', avatar_url: 'https://avatars.githubusercontent.com/u/84497573?v=4', location: 'Delhi', followers: 5, following: 4, public_repos: 16, created_at: '2021-05-20T07:27:12Z' });
+
+export const ghCommits = () => ({
+  items: Array.from({ length: 12 }, (_, i) => ({ sha: String(i).repeat(40).slice(0, 40), html_url: `https://github.com/saatvik8/vAULT/commit/${i}`, commit: { message: `Fixture commit ${i}\n\nLonger text`, author: { date: recent(3 + i * 30).toISOString(), email: 'private@example.com' } }, repository: { full_name: 'saatvik8/vAULT' } })),
+});
+
+export const ghCalendar = () => {
+  const cells: string[] = [];
+  for (let i = 0; i < 370; i++) {
+    const date = new Date(Date.now() - (369 - i) * 86_400_000).toISOString().slice(0, 10);
+    const n = i % 9 === 0 ? (i % 4) + 1 : 0;
+    cells.push(`<td tabindex="0" data-ix="${i}" style="width: 11px" data-date="${date}" id="day-${i}" data-level="${n}" role="gridcell" class="ContributionCalendar-day"></td><tool-tip id="t${i}" for="day-${i}" popover="manual" class="sr-only">${n ? `${n * 3} contributions` : 'No contributions'} on some day.</tool-tip>`);
+  }
+  // GitHub writes the table row by row (all Sundays, then all Mondays), not in date order.
+  return `<table>${cells.sort((a, b) => (Number(/data-ix="(\d+)"/.exec(a)![1]) % 7) - (Number(/data-ix="(\d+)"/.exec(b)![1]) % 7)).join('')}</table>`;
+};
+
 export const hnStories = () => ({
   hits: [
     { objectID: '9001', title: 'Fixture: lab releases new AI model', url: 'https://www.publisher.test/posts/new-model', points: 420, num_comments: 180, created_at: recent(2).toISOString() },
@@ -107,5 +154,8 @@ export const hnShow = () => ({
     { objectID: '9101', title: 'Show HN: Fixturely – an open-source AI code review agent', url: 'https://fixturely.test', points: 88, num_comments: 31, created_at: recent(12).toISOString() },
     { objectID: '9102', title: 'Show HN: I built a voice LLM for podcasts', url: null, points: 40, num_comments: 9, created_at: recent(50).toISOString() },
     { objectID: '9103', title: 'Show HN: A keyboard for cats', url: 'https://cats.test', points: 500, num_comments: 100, created_at: recent(5).toISOString() },
+    { objectID: '9104', title: 'Show HN: Oldie – an AI notebook people liked', url: 'https://oldie.test', points: 640, num_comments: 210, created_at: recent(24 * 200).toISOString() },
+    { objectID: '9105', title: 'Show HN: Ollama – run LLMs locally', url: 'https://ollama.com', points: 900, num_comments: 210, created_at: recent(24 * 100).toISOString() },
+    { objectID: '9106', title: 'Show HN: I made an LLM explain itself: a guide', url: 'https://guide.test', points: 700, num_comments: 10, created_at: recent(24 * 90).toISOString() },
   ],
 });

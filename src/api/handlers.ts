@@ -1,7 +1,7 @@
 // API handlers in the web-standard `(Request) => Response` shape. Each is re-exported
 // as GET from src/app/api/<name>/route.ts.
 
-import { getNews, getPapers, getStatus, getTools } from '../lib/feeds';
+import { getGitHub, getNews, getPapers, getStatus, getTools } from '../lib/feeds';
 import { queryNews, queryPapers, queryTools, searchAll, type NewsSort, type PaperView, type ToolView } from '../lib/query';
 import { TOOL_CATEGORIES, TOPICS, type Feed, type Pricing, type ToolCategory, type Topic } from '../lib/types';
 
@@ -68,7 +68,7 @@ export const tools: Handler = safe(async (req) => {
 export const papers: Handler = safe(async (req) => {
   const p = new URL(req.url).searchParams;
   const feed = await getPapers();
-  const view = oneOf<PaperView>(p.get('view'), ['trending', 'latest']);
+  const view = oneOf<PaperView>(p.get('view'), ['trending', 'latest', 'alphaxiv']);
   const items = view ? queryPapers(feed.items, { view, signalOnly: p.get('signal') === '1' }) : feed.items;
   return json({ items, meta: feed.meta }, caching(feed));
 });
@@ -81,10 +81,14 @@ export const search: Handler = safe(async (req) => {
 
 export const status: Handler = safe(async () => json(await getStatus()));
 
+/** The author's public GitHub card, for the About page. */
+export const github: Handler = safe(async () => json(await getGitHub(), { maxAge: 300, shared: 1800 }));
+
 export const routes: Record<string, Handler> = {
   '/api/news': news,
   '/api/tools': tools,
   '/api/papers': papers,
   '/api/search': search,
   '/api/status': status,
+  '/api/github': github,
 };

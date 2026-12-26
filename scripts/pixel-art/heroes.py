@@ -38,20 +38,8 @@ def wire(p, x0, y0, x1, y1, sag, c):
     p.line(pts, c)
 
 
-PROMPT = ["##.....", ".##....", "..##...", "...##..", "..##...", ".##....", "##....."]
-VAULT = [
-    "......##........#...#....",
-    ".....#..#.......#...#....",
-    "#..#.#..#.#..#..#..###...",
-    "#..#.####.#..#..#...#....",
-    "#..#.#..#.#..#..#...#....",
-    ".##..#..#.#..#..#...#....",
-    ".##..#..#..###..##..##...",
-]
-
-
-def sign_at(x, y, w):
-    return x + w // 2 - 27, y - 50 + 5
+# The vAult mark, >_, as it hangs over the shop door.
+MARK = ["###....", ".###...", "..###..", "...###.", "....###", "...###.", "..###..", ".###...", "###...."]
 
 
 def shop(p, x, y, w):
@@ -68,13 +56,12 @@ def shop(p, x, y, w):
             p.dot(i, top + 3, '#c3cbe6')
     p.rect(x, top + 9, w, 9, '#f3e6cf')
     p.rect(x, top + 10, w, 7, '#7d4a74')
-    for i in range(x + 6, x + w - 4, 9):
-        p.rect(i, top + 13, 2, 1, '#f3e6cf')
-    # signboard: the vAult terminal prompt (the cursor blinks, see dusk)
-    sx, sy = sign_at(x, y, w)
-    p.rect(sx - 1, sy - 1, 56, 15, '#c3cbe6'); p.rect(sx, sy, 54, 13, '#12152c')
-    p.sprite(sx + 5, sy + 3, PROMPT, {'#': '#fff6e2'})
-    p.sprite(sx + 23, sy + 3, VAULT, {'#': '#fff6e2'})
+    for i in range(9, w // 2 - 16, 9):
+        p.rect(x + w // 2 - 14 - i, top + 13, 2, 1, '#f3e6cf'); p.rect(x + w // 2 + 12 + i, top + 13, 2, 1, '#f3e6cf')
+    # signboard: just the mark, standing still
+    sx, sy = x + w // 2 - 13, top + 5
+    p.rect(sx - 1, sy - 1, 28, 15, '#c3cbe6'); p.rect(sx, sy, 26, 13, '#12152c')
+    p.sprite(sx + 5, sy + 2, MARK, {'#': '#fff6e2'}); p.rect(sx + 13, sy + 9, 8, 2, '#ff7a33')
     p.rect(x, top + 18, w, 1, '#22284a')
     # windows
     gy, gh = top + 20, 28
@@ -109,6 +96,10 @@ def shop(p, x, y, w):
         p.rect(x + 6 + i * 12, gy + 20, 9, 7, c); p.rect(x + 8 + i * 12, gy + 22, 5, 1, '#3a3350')
 
 
+def mountain(p):
+    volcano(p, 322, 74, 206, 236, ['#cdd6f0', '#98a4cf', '#6877aa', '#4a5585', '#384270', '#2c3560'], 7, snow=.46, light=-1, flat=7)
+
+
 def dusk():
     p = Px(W, H)
     p.sky(0, 200, ['#111938', '#18224a', '#212e5c', '#2f3d6e', '#46507f', '#646290', '#8b7698', '#b98c94', '#dfa58e'])
@@ -119,7 +110,7 @@ def dusk():
         for k in range(3):
             l = ln * (1 - k * .28)
             p.rect(cx - l / 2 + k * 5, cy + k, l, 1, ['#8b7698', '#a98598', '#c89996'][k])
-    volcano(p, 322, 74, 206, 236, ['#cdd6f0', '#98a4cf', '#6877aa', '#4a5585', '#384270', '#2c3560'], 7, snow=.46, light=-1, flat=7)
+    mountain(p)
     # haze where the mountain meets the town
     yy = np.mgrid[0:H, 0:W][0]
     p.blend(np.clip((yy - 160) / 52, 0, .85) * (yy < 208), '#7d6f9a', .55)
@@ -205,9 +196,6 @@ def dusk():
             yy_ = (y + t * H * s) % H
             xx_ = (x + math.sin(2 * math.pi * (t * s + r)) * 5 + t * 0) % W
             q.dot(xx_, yy_, '#eef1ff' if r > .4 else '#aeb9e2')
-        sx, sy = sign_at(236, 232, 184)
-        if f % 12 < 8:
-            q.rect(sx + 11, sy + 9, 7, 2, '#ff7a33')
         # one shop light with a tired tube
         if f in (31, 33, 34):
             q.rect(262, 202, 19, 3, '#ffeebf')
@@ -232,6 +220,36 @@ def branch(p, pts, w0, w1, dark, mid, light):
             p.d.ellipse([x - w / 2, y - w / 2, x + w * .12, y + w * .25], fill=rgb(mid))
         if w > 5:
             p.d.line([(x - w * .36, y - 1), (x - w * .36, y + 1)], fill=rgb(light))
+
+
+def oak_tree():
+    """The oak in two layers: the wood, and the leaves that sway."""
+    tree = Px(W, H)
+    bark = ('#3a2b2b', '#5c4436', '#a87850')
+    branch(tree, [(404, 222), (400, 190), (402, 160), (398, 134)], 21, 15, *bark)
+    branch(tree, [(392, 226), (398, 214), (402, 200)], 10, 14, *bark)
+    branch(tree, [(420, 226), (410, 214), (405, 200)], 10, 14, *bark)
+    branch(tree, [(399, 146), (372, 110), (330, 78), (284, 62), (246, 50)], 12, 2, *bark)
+    branch(tree, [(402, 146), (418, 104), (446, 66), (480, 44)], 13, 5, *bark)
+    branch(tree, [(400, 140), (394, 100), (380, 56), (366, 10)], 11, 4, *bark)
+    branch(tree, [(350, 92), (320, 96), (290, 92)], 5, 1, *bark)
+    branch(tree, [(425, 92), (452, 98), (480, 94)], 6, 3, *bark)
+    for pts in ([(330, 80), (300, 78), (276, 76), (256, 64)], [(340, 92), (320, 100), (300, 92)], [(372, 112), (356, 110), (344, 106)], [(284, 62), (256, 48), (226, 32)]):
+        branch(tree, pts, 3, 1, *bark)
+    leaves = Px(W, H)
+    oak = ['#1f3d3a', '#2b5445', '#3f7049', '#62914f', '#9ab257', '#e2c873']
+    rng = np.random.default_rng(9)
+    blobs = []
+    for i in range(86):
+        u = rng.random()
+        x = 246 + u * 250
+        low = 34 + 62 * min(1, u * 1.5) ** .8
+        y = rng.random() * low - 6
+        blobs.append((x, y, 13 + rng.random() * 13, 8 + rng.random() * 8))
+    blobs += [(238, 44, 13, 8), (222, 30, 14, 7), (250, 58, 9, 6), (292, 90, 14, 8), (318, 98, 12, 7), (276, 74, 12, 8), (456, 104, 16, 9), (474, 100, 14, 10), (346, 104, 9, 6)]
+    blobs.sort(key=lambda b: b[1])
+    foliage(leaves, blobs, oak, 33, light=(-.7, -.1), density=.85)
+    return tree, leaves
 
 
 def sunrise():
@@ -285,33 +303,7 @@ def sunrise():
     m = (yy > 206) & (np.abs(xx - 410) < 60) & (np.abs(yy - 218) < 8 - np.abs(xx - 410) * .1)
     p.blend(m * .8, '#4b7a48', .5)
 
-    tree = Px(W, H)
-    bark = ('#3a2b2b', '#5c4436', '#a87850')
-    branch(tree, [(404, 222), (400, 190), (402, 160), (398, 134)], 21, 15, *bark)
-    branch(tree, [(392, 226), (398, 214), (402, 200)], 10, 14, *bark)
-    branch(tree, [(420, 226), (410, 214), (405, 200)], 10, 14, *bark)
-    branch(tree, [(399, 146), (372, 110), (330, 78), (284, 62), (246, 50)], 12, 2, *bark)
-    branch(tree, [(402, 146), (418, 104), (446, 66), (480, 44)], 13, 5, *bark)
-    branch(tree, [(400, 140), (394, 100), (380, 56), (366, 10)], 11, 4, *bark)
-    branch(tree, [(350, 92), (320, 96), (290, 92)], 5, 1, *bark)
-    branch(tree, [(425, 92), (452, 98), (480, 94)], 6, 3, *bark)
-    for pts in ([(330, 80), (300, 78), (276, 76), (256, 64)], [(340, 92), (320, 100), (300, 92)], [(372, 112), (356, 110), (344, 106)], [(284, 62), (256, 48), (226, 32)]):
-        branch(tree, pts, 3, 1, *bark)
-    leaves = Px(W, H)
-    oak = ['#1f3d3a', '#2b5445', '#3f7049', '#62914f', '#9ab257', '#e2c873']
-    rng = np.random.default_rng(9)
-    blobs = []
-    for i in range(86):
-        u = rng.random()
-        x = 246 + u * 250
-        low = 34 + 62 * min(1, u * 1.5) ** .8
-        y = rng.random() * low - 6
-        blobs.append((x, y, 13 + rng.random() * 13, 8 + rng.random() * 8))
-    blobs += [(238, 44, 13, 8), (222, 30, 14, 7), (250, 58, 9, 6), (292, 90, 14, 8), (318, 98, 12, 7), (276, 74, 12, 8), (456, 104, 16, 9), (474, 100, 14, 10), (346, 104, 9, 6)]
-    blobs.sort(key=lambda b: b[1])
-    foliage(leaves, blobs, oak, 33, light=(-.7, -.1), density=.85)
-
-    g0 = Px(W, H)
+    tree, leaves = oak_tree()
     rngf = np.random.default_rng(77)
     flowers = [(int(rngf.random() * W), 226 + int(rngf.random() * 34), rngf.random()) for _ in range(74)]
     N = 24
@@ -339,3 +331,19 @@ def sunrise():
             q.dot((x + t * W * (1 if r > .3 else 1)) % W if False else x + math.sin(2 * math.pi * (t + r)) * 7, y + math.cos(2 * math.pi * (t + r)) * 5, '#fff6d8')
         frames.append(q)
     return frames, 150
+
+
+# On the signed-in homepage one clock stands behind the scenery. These are the pieces that go
+# back over it: pixel for pixel the pictures above, and no larger than the digits can reach.
+def summit_front():
+    q = Px(W, H)
+    mountain(q)
+    return cut(q, bottom=117)
+
+
+def leaves_front():
+    q = Px(W, H)
+    tree, leaves = oak_tree()
+    q.paste(tree)
+    q.paste(sway(leaves, 0, .8))
+    return cut(q, bottom=205, right=330)

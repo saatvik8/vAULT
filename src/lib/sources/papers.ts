@@ -1,5 +1,6 @@
-// Papers: Hugging Face daily papers (community upvotes and comments) for Trending,
-// arXiv API for Latest. Papers found in both carry the community signal in Latest too.
+// Papers: Hugging Face daily papers (community upvotes and comments) for Trending, the
+// arXiv API for Latest, and alphaXiv's trending list. A paper found in several places is
+// one record that carries what each of them knows.
 
 import { fetchJson, fetchText } from '../http';
 import { leadSentences, stripHtml } from '../text';
@@ -20,6 +21,8 @@ export interface Summarizer {
   summarize(paper: { title: string; abstract: string }): Promise<string | null>;
 }
 
+export const isArxivId = (id: string) => /^\d{4}\.\d{4,5}$/.test(id);
+export const alphaPage = (id: string) => `https://www.alphaxiv.org/abs/${id}`;
 const arxivId = (raw: string) => raw.replace(/^https?:\/\/arxiv\.org\/abs\//, '').replace(/v\d+$/, '');
 const cleanTitle = (t: string) => t.replace(/\s+/g, ' ').trim();
 
@@ -40,6 +43,7 @@ export function arxivToPapers(xml: string): Paper[] {
       absUrl: `https://arxiv.org/abs/${id}`,
       pdfUrl: entry.links.find((l) => l.title === 'pdf' || l.type === 'application/pdf')?.href ?? `https://arxiv.org/pdf/${id}`,
       categories: entry.categories.filter((c) => /^[a-z-]+\.[A-Z]{2}$/.test(c)),
+      ...(isArxivId(id) && { alphaUrl: alphaPage(id) }),
     });
   }
   return papers;
@@ -91,12 +95,59 @@ export function hfToPapers(rows: unknown, now = Date.now()): Paper[] {
       upvotes,
       comments,
       score: trendScore(upvotes, comments, row.publishedAt ?? publishedAt, now),
+      ...(isArxivId(p.id) && { alphaUrl: alphaPage(p.id) }),
     });
   }
   return papers;
 }
 
-/** One record per paper: arXiv metadata, plus Hugging Face signal and summary where available. */
+interface AlphaItem {
+  position?: number;
+  item?: {
+    headline?: string;
+    url?: string;
+    description?: string;
+    datePublished?: string;
+    author?: { name?: string }[];
+    interactionStatistic?: { interactionType?: { '@type'?: string }; userInteractionCount?: number }[];
+  };
+}
+
+/** alphaXiv's front page describes its trending papers for search engines (schema.org ItemList); this reads that. */
+export function alphaXivToPapers(html: string): Paper[] {
+  const start = html.indexOf('<script type="application/ld+json">');
+  const end = html.indexOf('</script>', start);
+  if (start < 0 || end < 0) throw new Error('no list of papers on the page');
+  const data = JSON.parse(html.slice(html.indexOf('>', start) + 1, end)) as { '@graph'?: { '@type'?: string; itemListElement?: AlphaItem[] }[] };
+  const list = data['@graph']?.find((g) => g['@type'] === 'ItemList')?.itemListElement;
+  if (!Array.isArray(list)) throw new Error('unexpected response shape');
+  const papers: Paper[] = [];
+  for (const [i, { position, item }] of list.entries()) {
+    const id = /^https:\/\/www\.alphaxiv\.org\/abs\/([\w.-]{3,80})$/.exec(item?.url ?? '')?.[1];
+    const date = Date.parse(item?.datePublished ?? '');
+    if (!id || !item?.headline || Number.isNaN(date)) continue;
+    const onArxiv = isArxivId(id);
+    const abstract = (item.description ?? '').replace(/\s+/g, ' ').trim();
+    const count = (kind: string) => item.interactionStatistic?.find((s) => s.interactionType?.['@type'] === kind)?.userInteractionCount ?? 0;
+    papers.push({
+      id,
+      title: cleanTitle(item.headline),
+      authors: (item.author ?? []).map((a) => a?.name ?? '').filter(Boolean),
+      summary: leadSentences(abstract),
+      summaryKind: 'excerpt',
+      abstract,
+      publishedAt: new Date(date).toISOString(),
+      absUrl: onArxiv ? `https://arxiv.org/abs/${id}` : alphaPage(id),
+      pdfUrl: onArxiv ? `https://arxiv.org/pdf/${id}` : '',
+      categories: [],
+      alphaUrl: alphaPage(id),
+      alpha: { rank: position ?? i + 1, likes: count('LikeAction'), views: count('ViewAction') },
+    });
+  }
+  return papers;
+}
+
+/** One record per paper: arXiv metadata, plus the signals and summary other places have. */
 export function mergePapers(all: Paper[]): Paper[] {
   const byId = new Map<string, Paper>();
   for (const paper of all) {
@@ -105,15 +156,19 @@ export function mergePapers(all: Paper[]): Paper[] {
       byId.set(paper.id, paper);
       continue;
     }
-    const signal = existing.upvotes !== undefined ? existing : paper;
-    const meta = existing.categories.length ? existing : paper;
+    const both = [existing, paper];
+    const signal = both.find((p) => p.upvotes !== undefined);
+    const meta = both.find((p) => p.categories.length) ?? existing;
+    const written = both.find((p) => p.summaryKind === 'provided') ?? meta;
+    const alpha = both.find((p) => p.alpha)?.alpha;
     byId.set(paper.id, {
       ...meta,
-      summary: signal.summaryKind === 'provided' ? signal.summary : meta.summary,
-      summaryKind: signal.summaryKind === 'provided' ? 'provided' : meta.summaryKind,
-      upvotes: signal.upvotes,
-      comments: signal.comments,
-      score: signal.score,
+      summary: written.summary,
+      summaryKind: written.summaryKind,
+      upvotes: signal?.upvotes,
+      comments: signal?.comments,
+      score: signal?.score,
+      ...(alpha && { alpha }),
     });
   }
   return [...byId.values()];
@@ -138,6 +193,11 @@ export async function loadPapers(summarizer?: Summarizer): Promise<Feed<Paper>> 
             'application/atom+xml',
           ),
         ),
+    },
+    {
+      id: 'alphaxiv',
+      name: 'alphaXiv',
+      load: async () => alphaXivToPapers(await fetchText('https://www.alphaxiv.org/', 'text/html')),
     },
   ], 'papers');
   const mode = modeOf(sources);

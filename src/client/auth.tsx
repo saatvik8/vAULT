@@ -22,6 +22,19 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/**
+ * Notes on this device whether someone is signed in, so the next visit can hold back the
+ * guest homepage while the session is checked (see the script in app/layout.tsx).
+ */
+function remember(signedIn: boolean): void {
+  try {
+    if (signedIn) window.localStorage.setItem('vault:account', '1');
+    else window.localStorage.removeItem('vault:account');
+  } catch {
+    /* the guest page may flash by; nothing else depends on this */
+  }
+}
+
 async function post(path: string, payload?: unknown): Promise<{ ok: boolean; data: { user?: AuthUser; error?: string } }> {
   try {
     const res = await fetch(path, {
@@ -36,8 +49,12 @@ async function post(path: string, payload?: unknown): Promise<{ ok: boolean; dat
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [user, setState] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const setUser = useCallback((next: AuthUser | null) => {
+    remember(!!next);
+    setState(next);
+  }, []);
 
   useEffect(() => {
     fetch('/api/auth/me', { cache: 'no-store' })
@@ -45,7 +62,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((d: { user: AuthUser | null }) => setUser(d.user))
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
-  }, []);
+  }, [setUser]);
+
+  // The page's first script hides the guest homepage from people who were signed in (see layout.tsx).
+  // Show things again only once the right homepage is in place, so the wrong one never flashes by.
+  useEffect(() => {
+    if (!loading) delete document.documentElement.dataset.account;
+  }, [loading]);
 
   const submit = useCallback(async (path: string, email: string, password: string) => {
     const { ok, data } = await post(path, { email, password });
@@ -54,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return null;
     }
     return data.error ?? 'Something went wrong. Try again.';
-  }, []);
+  }, [setUser]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -67,7 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
       },
     }),
-    [user, loading, submit],
+    [user, loading, submit, setUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

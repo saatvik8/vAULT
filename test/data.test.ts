@@ -91,7 +91,7 @@ test('papers merge and ranking', () => {
 
 test('Show HN launches', () => {
   assert.deepEqual(parseShowHn('Show HN: Fixturely – an open-source AI code review agent'), { name: 'Fixturely', tagline: 'An open-source AI code review agent' });
-  const launches = hitsToLaunches(hnShow().hits);
+  const launches = hitsToLaunches(hnShow().hits.slice(0, 3));
   assert.equal(launches.length, 2, 'non-AI launch filtered out');
   assert.equal(launches[0].name, 'Fixturely');
   assert.equal(launches[0].category, 'coding');
@@ -107,8 +107,8 @@ test('tools directory: seed integrity and querying', () => {
     assert.ok(t.tagline.length > 10 && t.tagline.length < 90);
   }
   const all = [...SEED_TOOLS, ...hitsToLaunches(hnShow().hits)];
+  assert.equal(queryTools(all, { view: 'new' }).length, 2, 'only the past month counts as new');
   assert.ok(queryTools(all, { view: 'popular' }).every((t) => t.origin === 'curated'));
-  assert.equal(queryTools(all, { view: 'new' }).length, 2);
   assert.ok(queryTools(all, { view: 'popular', category: 'coding' }).length >= 5);
   assert.ok(queryTools(all, { view: 'popular', pricing: 'free' }).every((t) => t.pricing === 'free'));
   assert.equal(queryTools(all, { view: 'popular', q: 'cursor' })[0].name, 'Grok Build', 'found by its previous name');

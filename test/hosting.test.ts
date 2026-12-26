@@ -98,8 +98,9 @@ test('Product Hunt launches: AI only, tidy tagline', () => {
 });
 
 test('tool directory: complete rows, every task covered, search by task', () => {
-  assert.ok(SEED_TOOLS.length >= 150, String(SEED_TOOLS.length));
+  assert.ok(SEED_TOOLS.length >= 300, String(SEED_TOOLS.length));
   assert.equal(new Set(SEED_TOOLS.map((t) => t.slug)).size, SEED_TOOLS.length);
+  assert.equal(new Set(SEED_TOOLS.map((t) => t.url)).size, SEED_TOOLS.length, 'no address listed twice');
   for (const t of SEED_TOOLS) assert.ok(t.goodFor && t.tasks?.length && t.platforms?.every(Boolean), t.name);
   for (const id of TASK_IDS) assert.ok(queryTools(SEED_TOOLS, { task: id }).length >= 2, id);
   for (const [typed, want] of [['get rid of image background', 'background'], ['summarize a pdf', 'summarise-pdf'], ['write an essay', 'write-text'], ['make a logo', 'design'], ['take notes in zoom', 'meetings'], ['song', 'music'], ['transcribing a podcast', 'transcribe'], ['powerpoint', 'slides'], ['remove background from a photo', 'background'], ['fix my grammar', 'grammar'], ['run llm offline', 'run-local'], ['landing page', 'build-app'], ['chat with excel file', 'data'], ['text to video', 'make-video']]) {

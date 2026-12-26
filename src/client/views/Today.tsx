@@ -4,12 +4,14 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { discussion, queryPapers, queryTools } from '../../lib/query';
 import type { Feed, NewsItem, Paper, Tool } from '../../lib/types';
 import { useFeed, type FeedState } from '../api';
+import { useAuth } from '../auth';
 import { NewsBrief, PaperBrief, ToolBrief } from '../components/cards';
 import { HeroArt, LaneArt } from '../components/art';
 import { Page, useStatus } from '../components/Shell';
 import { EmptyState, FeedBody, FeedNotice, useNow } from '../components/ui';
 import { useNews } from '../news';
 import { Link } from '../router';
+import { DayHero } from './DayHero';
 
 /** Most-discussed stories from the last 36 hours, topped up with the newest. */
 export function topStories(items: NewsItem[], count: number, now: number): NewsItem[] {
@@ -73,7 +75,39 @@ function SourceStrip() {
   );
 }
 
+function GuestHero() {
+  // Set after mount so the server-rendered page doesn't guess the reader's date.
+  const [today, setToday] = useState('\u00a0');
+  useEffect(() => setToday(new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })), []);
+  return (
+    // Type sits in the open sky; the scenery follows the theme (see HeroArt).
+    <section aria-labelledby="hero-title" className="relative -mt-14 overflow-hidden bg-bg text-ink">
+      <HeroArt />
+      <div className="guest-hero rise relative mx-auto min-h-[41rem] max-w-[1280px] px-5 pb-56 pt-28 md:min-h-[min(50rem,92vh)] md:px-10 md:pb-72 md:pt-32">
+        <p className="label text-ink">{today}</p>
+        <h1 id="hero-title" className="display mt-5 max-w-3xl text-[2.125rem] leading-[1.08] sm:text-5xl md:text-6xl">
+          The field, in a minute
+        </h1>
+        <p className="mt-5 max-w-xl text-base leading-relaxed text-ink/85 md:text-lg">
+          What happened, what’s new to try, and what’s worth reading in AI today. Save anything to your vault and come back to it.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/news" className="inline-flex h-12 items-center bg-ink px-5 text-[0.9375rem] font-medium text-bg transition-opacity hover:opacity-85">
+            Read the news
+          </Link>
+          <Link href="/tools" className="inline-flex h-12 items-center border border-ink/25 bg-bg/40 px-5 text-[0.9375rem] font-medium text-ink backdrop-blur-sm transition-colors hover:border-ink/60">
+            Explore tools
+          </Link>
+        </div>
+      </div>
+      <SourceStrip />
+    </section>
+  );
+}
+
+/** Guests get the introduction; people who are signed in get their day. */
 export function TodayPage() {
+  const { user } = useAuth();
   const news = useNews();
   const tools = useFeed<Feed<Tool>>('/api/tools');
   const papers = useFeed<Feed<Paper>>('/api/papers');
@@ -87,36 +121,16 @@ export function TodayPage() {
     return (ranked.length ? ranked : queryPapers(papers.data.items, { view: 'latest' })).slice(0, 4);
   }, [papers.data]);
 
-  // Set after mount so the server-rendered page doesn't guess the reader's date.
-  const [today, setToday] = useState('\u00a0');
-  useEffect(() => setToday(new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })), []);
   const sample = [news.data, tools.data, papers.data].some((f) => f?.items.some((i) => i.sample));
   const worstMeta = [news.data, papers.data, tools.data].find((f) => f && f.items.some((i) => i.sample))?.meta;
 
   return (
     <>
-      {/* Type sits in the open sky; the scenery follows the theme (see HeroArt). */}
-      <section aria-labelledby="hero-title" className="relative -mt-14 overflow-hidden bg-bg text-ink">
-        <HeroArt />
-        <div className="rise relative mx-auto min-h-[41rem] max-w-[1280px] px-5 pb-56 pt-28 md:min-h-[min(50rem,92vh)] md:px-10 md:pb-72 md:pt-32">
-          <p className="label text-ink">{today}</p>
-          <h1 id="hero-title" className="display mt-5 max-w-3xl text-[2.125rem] leading-[1.08] sm:text-5xl md:text-6xl">
-            The field, in a minute
-          </h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-ink/85 md:text-lg">
-            What happened, what’s new to try, and what’s worth reading in AI today. Save anything to your vault and come back to it.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/news" className="inline-flex h-12 items-center bg-ink px-5 text-[0.9375rem] font-medium text-bg transition-opacity hover:opacity-85">
-              Read the news
-            </Link>
-            <Link href="/tools" className="inline-flex h-12 items-center border border-ink/25 bg-bg/40 px-5 text-[0.9375rem] font-medium text-ink backdrop-blur-sm transition-colors hover:border-ink/60">
-              Explore tools
-            </Link>
-          </div>
-        </div>
-        <SourceStrip />
-      </section>
+      {user ? (
+        <DayHero story={stories[0]} launch={launches[0]} paper={trending[0]} news={news.data?.items} tools={tools.data?.items} papers={papers.data?.items} />
+      ) : (
+        <GuestHero />
+      )}
 
       <Page>
         {sample && worstMeta && <FeedNotice meta={worstMeta} hasSample />}

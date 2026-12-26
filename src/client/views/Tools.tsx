@@ -14,6 +14,7 @@ import { Link, setQuery, useLocation } from '../router';
 const PAGE = 24;
 const SORTS: { value: ToolSort; label: string }[] = [
   { value: 'popular', label: 'Popular' },
+  { value: 'newest', label: 'Newest' },
   { value: 'discussed', label: 'Most discussed' },
   { value: 'stars', label: 'Most starred' },
   { value: 'name', label: 'A–Z' },
@@ -24,10 +25,11 @@ const COSTS: { value: Cost | null; label: string }[] = [
   { value: 'free', label: 'Free only' },
 ];
 const SORT_NOTE: Record<ToolSort, string> = {
-  popular: 'Ranked by GitHub stars and Hacker News points from the past year, whichever is stronger. Tools with neither come after, in our own order.',
+  popular: 'Ranked by GitHub stars and Hacker News points from the past year, whichever is stronger. Tools with neither come after, in our own order. Cards marked New joined by themselves and haven’t been reviewed.',
+  newest: 'Tools that joined by themselves: well-received Show HN launches and fast-growing GitHub projects, latest first. Nobody has reviewed them yet.',
   discussed: 'Points on Hacker News stories naming the tool in the past year. Tools without any are left out.',
   stars: 'Tools with a GitHub repository, by stars.',
-  name: 'Every tool, alphabetically.',
+  name: 'Every tool, alphabetically. Cards marked New joined by themselves and haven’t been reviewed.',
 };
 
 /** "Today", "Yesterday", "Earlier this week", then by date. Uses the reader's own calendar. */
