@@ -1,12 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { timeAgo } from '../../lib/text';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { ContributionDay, GitHubCard } from '../../lib/types';
 import { useFeed } from '../api';
-import { RooftopArt } from '../components/art';
+import { ForestArt } from '../components/art';
 import { ArrowIcon, Page, useStatus } from '../components/Shell';
-import { External, stagger, useNow } from '../components/ui';
+import { External, stagger } from '../components/ui';
 import { Link } from '../router';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
@@ -89,101 +88,53 @@ function Calendar({ days }: { days: ContributionDay[] }) {
 
 function Avatar({ src, name }: { src: string; name: string }) {
   const [failed, setFailed] = useState(false);
-  const box = 'pixel-tile h-28 w-28 shrink-0 sm:h-36 sm:w-36 lg:h-44 lg:w-44';
+  const box = 'pixel-tile h-28 w-28 shrink-0 sm:h-44 sm:w-44';
   if (failed) return <span className={`${box} display grid place-items-center bg-accent text-6xl text-bg`}>{name[0]}</span>;
   return (
     <span className={`${box} block bg-ink p-[3px]`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- served by GitHub at the size asked for */}
-      <img src={`${src}${src.includes('?') ? '&' : '?'}s=352`} alt={`${name}’s profile picture`} width={176} height={176} onError={() => setFailed(true)} className="pixel-tile h-full w-full bg-surface object-cover" />
+      <img
+        ref={(img) => {
+          // It may have failed before the page became interactive, when onError wasn't listening yet.
+          if (img?.complete && !img.naturalWidth) setFailed(true);
+        }}
+        src={`${src}${src.includes('?') ? '&' : '?'}s=352`}
+        alt={`${name}’s profile picture`}
+        width={176}
+        height={176}
+        onError={() => setFailed(true)}
+        className="pixel-tile h-full w-full bg-surface object-cover"
+      />
     </span>
   );
 }
 
-function Profile({ card }: { card: GitHubCard }) {
-  const { profile, commits, days } = card;
-  const now = useNow();
-  // This page is built ahead of time, so "2h ago" has to wait until it's in a browser.
-  const [here, setHere] = useState(false);
-  useEffect(() => setHere(true), []);
-  const when = (iso: string) => (here ? timeAgo(iso, now) : longDate(iso.slice(0, 10)));
-  const handle = `github.com/${profile.login}`;
+function Profile({ card: { profile, days } }: { card: GitHubCard }) {
   return (
-    <div className="grid border border-line bg-surface/40 lg:grid-cols-[19rem_1fr]">
-      <div className="border-b border-line p-6 sm:p-8 lg:border-b-0 lg:border-r">
-        <div className="flex items-end gap-5 lg:block">
-          <Avatar src={profile.avatar} name={profile.name} />
-          <div className="min-w-0 lg:mt-6">
-            <h3 className="display text-4xl leading-none">{profile.name}</h3>
-            <p className="mt-2 text-muted">@{profile.login}</p>
-          </div>
+    <div className="border border-line bg-surface/40">
+      <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:gap-9 sm:p-9">
+        <Avatar src={profile.avatar} name={profile.name} />
+        <div className="min-w-0">
+          <h3 className="display text-4xl leading-none md:text-5xl">{profile.name}</h3>
+          {profile.bio && (
+            <p dir="auto" className="mt-4 max-w-2xl text-[1.0625rem] leading-relaxed text-ink">
+              {profile.bio}
+            </p>
+          )}
+          <External href={profile.url} className="mt-6 inline-flex h-11 max-w-full items-center gap-2.5 bg-ink px-4 text-[0.9375rem] font-medium text-bg transition-opacity hover:opacity-85">
+            <span className="truncate">github.com/{profile.login}</span> <ArrowIcon className="h-3 w-3 shrink-0" />
+          </External>
         </div>
-        {profile.bio && (
-          <p dir="auto" className="mt-6 text-[1.0625rem] leading-relaxed text-ink">
-            {profile.bio}
-          </p>
-        )}
-        <dl className="mt-6 space-y-2 text-sm text-muted">
-          {profile.location && (
-            <div className="flex gap-3">
-              <dt className="label w-20 shrink-0 pt-0.5 text-faint">Lives in</dt>
-              <dd className="text-ink">{profile.location}</dd>
-            </div>
-          )}
-          <div className="flex gap-3">
-            <dt className="label w-20 shrink-0 pt-0.5 text-faint">Public</dt>
-            <dd className="text-ink">{plural(profile.repos, 'repository', 'repositories')}</dd>
-          </div>
-          <div className="flex gap-3">
-            <dt className="label w-20 shrink-0 pt-0.5 text-faint">People</dt>
-            <dd className="text-ink">
-              {plural(profile.followers, 'follower')}, {profile.following} following
-            </dd>
-          </div>
-          {profile.since && (
-            <div className="flex gap-3">
-              <dt className="label w-20 shrink-0 pt-0.5 text-faint">Joined</dt>
-              <dd className="text-ink">{new Date(profile.since).getUTCFullYear()}</dd>
-            </div>
-          )}
-        </dl>
-        <External href={profile.url} className="mt-7 inline-flex h-11 max-w-full items-center gap-2 bg-ink px-4 text-[0.9375rem] font-medium text-bg transition-opacity hover:opacity-85">
-          <span className="truncate">{handle}</span> <ArrowIcon className="h-3 w-3 shrink-0" />
-        </External>
       </div>
-
-      <div className="min-w-0 p-6 sm:p-8">
+      <div className="border-t border-line p-6 sm:p-9">
         <Calendar days={days} />
-        <h4 className="mt-9 flex items-baseline justify-between border-b border-ink pb-3">
-          <span className="text-lg font-medium tracking-tight">Recent commits</span>
-          <span className="label text-faint">Updated {when(card.fetchedAt)}</span>
-        </h4>
-        <ol>
-          {commits.map((c) => (
-            <li key={c.sha} className="grid grid-cols-[1fr_auto] items-baseline gap-x-5 gap-y-1 border-b border-line py-3 sm:grid-cols-[4.5rem_1fr_auto]">
-              <span aria-hidden="true" className="label hidden normal-case text-faint sm:block">
-                {c.sha.slice(0, 7)}
-              </span>
-              <span className="min-w-0">
-                <External href={c.url} className="break-words text-ink transition-colors hover:text-accent">
-                  {c.message || c.sha.slice(0, 7)}
-                </External>
-                <External href={`https://github.com/${c.repo}`} className="mt-0.5 block text-[0.8125rem] text-muted transition-colors hover:text-accent">
-                  {c.repo.split('/')[1]}
-                </External>
-              </span>
-              <time dateTime={c.date} title={new Date(c.date).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC'} className="label shrink-0 text-faint">
-                {when(c.date)}
-              </time>
-            </li>
-          ))}
-        </ol>
       </div>
     </div>
   );
 }
 
 /** `saved` is the card shipped with the site: it's on screen at once and replaced when GitHub answers. */
-export function AboutPage({ saved, repo, toolCount }: { saved: GitHubCard; repo: string; toolCount: number }) {
+export function AboutPage({ saved, toolCount }: { saved: GitHubCard; toolCount: number }) {
   const live = useFeed<GitHubCard>('/api/github');
   const status = useStatus();
   const card = live.data ?? saved;
@@ -193,23 +144,18 @@ export function AboutPage({ saved, repo, toolCount }: { saved: GitHubCard; repo:
   return (
     <>
       <section aria-labelledby="about-title" className="relative -mt-14 overflow-hidden border-b border-line bg-bg text-ink">
-        <RooftopArt />
+        <ForestArt />
         <div className="rise relative mx-auto min-h-[41rem] max-w-[1280px] px-5 pb-56 pt-28 md:min-h-[min(50rem,92vh)] md:px-10 md:pb-72 md:pt-32">
           <p className="label text-ink">06 · About</p>
           <h1 id="about-title" className="display mt-5 max-w-2xl text-[2.125rem] leading-[1.08] sm:text-5xl md:text-6xl">
             One stop for what’s new in AI
           </h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-ink/85 md:text-lg">
+          <p className="mt-5 max-w-lg text-base leading-relaxed text-ink/85 md:text-lg">
             vAult brings the latest AI news, papers and tools together on one site, and keeps what you save so you can come back to it.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <External href={card.profile.url} className="inline-flex h-12 items-center gap-2.5 bg-ink px-5 text-[0.9375rem] font-medium text-bg transition-opacity hover:opacity-85">
-              github.com/{card.profile.login} <ArrowIcon className="h-3 w-3" />
-            </External>
-            <External href={`https://github.com/${repo}`} className="inline-flex h-12 items-center border border-ink/25 bg-bg/40 px-5 text-[0.9375rem] font-medium text-ink backdrop-blur-sm transition-colors hover:border-ink/60">
-              See the code
-            </External>
-          </div>
+          <External href={card.profile.url} className="mt-8 inline-flex h-12 items-center gap-2.5 bg-ink px-5 text-[0.9375rem] font-medium text-bg transition-opacity hover:opacity-85">
+            github.com/{card.profile.login} <ArrowIcon className="h-3 w-3" />
+          </External>
         </div>
       </section>
 

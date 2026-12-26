@@ -1,7 +1,8 @@
 // Account and library endpoints. Same `(Request) => Response` shape as handlers.ts.
 
+import { cleanUsername, isClock, MAX_USERNAME, nameFromEmail } from '../lib/account';
 import { createToken, currentUser, DUMMY_HASH, hashPassword, sessionCookie, verifyPassword } from '../lib/auth/session';
-import { accountsAvailable, getStore } from '../lib/auth/store';
+import { accountsAvailable, getStore, type User, type UserSettings } from '../lib/auth/store';
 import { MAX_SOURCES } from '../lib/types';
 import { body, clientIp, guard, json, limitedEverywhere, type Handler } from './request';
 
@@ -10,7 +11,9 @@ function credentials(data: Record<string, unknown> | null): { email: string; pas
   return { email: data.email.trim().toLowerCase(), password: data.password };
 }
 
-const publicUser = (u: { id: string; email: string }) => ({ id: u.id, email: u.email });
+const publicUser = (u: User) => ({ id: u.id, email: u.email, username: u.username ?? nameFromEmail(u.email), clock: u.clock ?? null });
+
+const BAD_USERNAME = `Choose a username of 1 to ${MAX_USERNAME} characters.`;
 
 /* ── Handlers ─────────────────────────────────────────────────────────── */
 
@@ -19,13 +22,16 @@ const NO_ACCOUNTS = 'Accounts aren’t set up on this site yet. Continue as a gu
 export const register: Handler = guard(async (req) => {
   if (!accountsAvailable()) return json({ error: NO_ACCOUNTS }, 503);
   if (await limitedEverywhere(`register:${clientIp(req)}`, 10)) return json({ error: 'Too many attempts. Try again in a few minutes.' }, 429);
-  const input = credentials(await body(req, 2000));
+  const data = await body(req, 2000);
+  const input = credentials(data);
   if (!input) return json({ error: 'Enter an email and a password.' }, 400);
+  const username = cleanUsername(data!.username);
+  if (!username) return json({ error: BAD_USERNAME }, 400);
   if (input.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) return json({ error: 'Enter a valid email address.' }, 400);
   if (input.password.length < 8) return json({ error: 'Use a password of at least 8 characters.' }, 400);
   if (input.password.length > 200) return json({ error: 'Use a password of 200 characters or fewer.' }, 400);
 
-  const user = await getStore().createUser(input.email, await hashPassword(input.password));
+  const user = await getStore().createUser(input.email, await hashPassword(input.password), username);
   if (!user) return json({ error: 'An account with this email already exists. Log in instead.' }, 409);
   return json({ user: publicUser(user) }, 201, { 'set-cookie': sessionCookie(req, await createToken(user.id)) });
 });
@@ -48,6 +54,26 @@ export const me: Handler = guard(async (req) => {
   if (!accountsAvailable()) return json({ user: null });
   const user = await currentUser(req);
   return json({ user: user ? publicUser(user) : null });
+});
+
+/** Account settings: send only what changes. */
+export const updateMe: Handler = guard(async (req) => {
+  const user = await currentUser(req);
+  if (!user) return json({ error: 'Your session has ended. Log in again.' }, 401);
+  const data = await body(req, 2000);
+  const settings: UserSettings = {};
+  if (data?.username !== undefined) {
+    const username = cleanUsername(data.username);
+    if (!username) return json({ error: BAD_USERNAME }, 400);
+    settings.username = username;
+  }
+  if (data?.clock !== undefined) {
+    if (!isClock(data.clock)) return json({ error: 'That clock isn’t available.' }, 400);
+    settings.clock = data.clock;
+  }
+  if (!Object.keys(settings).length) return json({ error: 'Nothing to change.' }, 400);
+  const saved = await getStore().updateUser(user.id, settings);
+  return saved ? json({ user: publicUser(saved) }) : json({ error: 'Your session has ended. Log in again.' }, 401);
 });
 
 /* ── Library ──────────────────────────────────────────────────────────── */

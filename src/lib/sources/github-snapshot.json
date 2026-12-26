@@ -1,266 +1,47 @@
 {
  "profile": {
-  "login": "saatvik8",
-  "name": "Sunny",
-  "bio": "उद्योहिंनम् पुरुषसिंहम् उपैति लक्ष्मीःदैवं हि दैवमिति कापुरुषा वदंति।",
-  "avatar": "https://avatars.githubusercontent.com/u/84497573?v=4",
-  "url": "https://github.com/saatvik8",
-  "location": "Delhi",
-  "followers": 4,
-  "following": 4,
-  "repos": 15,
-  "since": "2021-05-20T07:27:12Z"
+   "login": "saatvik8",
+   "name": "Sunny",
+   "bio": "उद्योहिंनम् पुरुषसिंहम् उपैति लक्ष्मीःदैवं हि दैवमिति कापुरुषा वदंति।",
+   "avatar": "https://avatars.githubusercontent.com/u/84497573?v=4",
+   "url": "https://github.com/saatvik8"
  },
- "commits": [
-  {
-   "sha": "9e02fe1d316c8cc82e0df416d3cbb67fd1c50ff4",
-   "date": "2026-12-25T07:20:26Z",
-   "message": "tool section revamp, added significantly more tools",
-   "repo": "saatvik8/vAULT",
-   "url": "https://github.com/saatvik8/vAULT/commit/9e02fe1d316c8cc82e0df416d3cbb67fd1c50ff4"
-  },
-  {
-   "sha": "79d1a02a21482ee64d202c9d2384ec3c9809939d",
-   "date": "2026-12-24T03:10:29Z",
-   "message": "final visual changes for now",
-   "repo": "saatvik8/vAULT",
-   "url": "https://github.com/saatvik8/vAULT/commit/79d1a02a21482ee64d202c9d2384ec3c9809939d"
-  },
-  {
-   "sha": "34fa689112e91156867b68e9aac0287ff8b8088f",
-   "date": "2026-12-23T17:30:20Z",
-   "message": "ui changes",
-   "repo": "saatvik8/vAULT",
-   "url": "https://github.com/saatvik8/vAULT/commit/34fa689112e91156867b68e9aac0287ff8b8088f"
-  },
-  {
-   "sha": "53d8bd841cd208e6113bff619f028808e3932b86",
-   "date": "2026-11-18T09:20:53Z",
-   "message": "Intial prototype",
-   "repo": "saatvik8/vAULT",
-   "url": "https://github.com/saatvik8/vAULT/commit/53d8bd841cd208e6113bff619f028808e3932b86"
-  },
-  {
-   "sha": "de2396631510467d30814e199744bd69b65618bd",
-   "date": "2026-10-06T07:10:26Z",
-   "message": "Ui Redesign",
-   "repo": "saatvik8/DevOps-EMS",
-   "url": "https://github.com/saatvik8/DevOps-EMS/commit/de2396631510467d30814e199744bd69b65618bd"
-  },
-  {
-   "sha": "6f01c9917e1b419dcae1e43c48fbe6751f92ca2e",
-   "date": "2026-10-06T06:37:02Z",
-   "message": "phase 1-2",
-   "repo": "saatvik8/DevOps-EMS",
-   "url": "https://github.com/saatvik8/DevOps-EMS/commit/6f01c9917e1b419dcae1e43c48fbe6751f92ca2e"
-  },
-  {
-   "sha": "15b2004bee6415cbc906e3fc9a92dcb3fec5527f",
-   "date": "2026-09-20T18:07:27Z",
-   "message": "website access",
-   "repo": "saatvik8/AIonOS-Assignment",
-   "url": "https://github.com/saatvik8/AIonOS-Assignment/commit/15b2004bee6415cbc906e3fc9a92dcb3fec5527f"
-  },
-  {
-   "sha": "4c4ef5f4c9914798d0ae354e0ba68d09b39d3940",
-   "date": "2026-09-20T17:31:11Z",
-   "message": "vercel",
-   "repo": "saatvik8/AIonOS-Assignment",
-   "url": "https://github.com/saatvik8/AIonOS-Assignment/commit/4c4ef5f4c9914798d0ae354e0ba68d09b39d3940"
-  },
-  {
-   "sha": "d0a2d77c777c9fcbef7d2f5990497923bc54fba5",
-   "date": "2026-09-20T17:19:36Z",
-   "message": "intial",
-   "repo": "saatvik8/AIonOS-Assignment",
-   "url": "https://github.com/saatvik8/AIonOS-Assignment/commit/d0a2d77c777c9fcbef7d2f5990497923bc54fba5"
-  },
-  {
-   "sha": "e05df0a87b08e551f6f6676fbdf6ed6f1d6159d9",
-   "date": "2026-09-19T05:50:43Z",
-   "message": "Update README.md",
-   "repo": "saatvik8/AIonOS",
-   "url": "https://github.com/saatvik8/AIonOS/commit/e05df0a87b08e551f6f6676fbdf6ed6f1d6159d9"
-  },
-  {
-   "sha": "e73b8b7daa8df684023e0d9dd9efe35109aff078",
-   "date": "2026-09-19T05:20:02Z",
-   "message": "bug fix",
-   "repo": "saatvik8/AIonOS",
-   "url": "https://github.com/saatvik8/AIonOS/commit/e73b8b7daa8df684023e0d9dd9efe35109aff078"
-  },
-  {
-   "sha": "298e14e588daab57b6a0097aa38220c14a15b751",
-   "date": "2026-09-19T04:50:12Z",
-   "message": "RAG refinement and new ReadME",
-   "repo": "saatvik8/AIonOS",
-   "url": "https://github.com/saatvik8/AIonOS/commit/298e14e588daab57b6a0097aa38220c14a15b751"
-  }
- ],
  "calendar": {
   "from": "2025-12-21",
   "to": "2026-12-25",
   "active": [
-   [
-    "2026-01-24",
-    1,
-    1
-   ],
-   [
-    "2026-01-29",
-    3,
-    3
-   ],
-   [
-    "2026-01-30",
-    2,
-    2
-   ],
-   [
-    "2026-02-28",
-    2,
-    2
-   ],
-   [
-    "2026-05-04",
-    2,
-    2
-   ],
-   [
-    "2026-06-03",
-    1,
-    1
-   ],
-   [
-    "2026-06-05",
-    1,
-    1
-   ],
-   [
-    "2026-06-13",
-    9,
-    4
-   ],
-   [
-    "2026-06-16",
-    2,
-    2
-   ],
-   [
-    "2026-06-19",
-    2,
-    2
-   ],
-   [
-    "2026-06-21",
-    9,
-    4
-   ],
-   [
-    "2026-06-22",
-    1,
-    1
-   ],
-   [
-    "2026-06-23",
-    1,
-    1
-   ],
-   [
-    "2026-06-24",
-    1,
-    1
-   ],
-   [
-    "2026-06-27",
-    2,
-    2
-   ],
-   [
-    "2026-06-29",
-    2,
-    2
-   ],
-   [
-    "2026-07-01",
-    2,
-    2
-   ],
-   [
-    "2026-07-08",
-    3,
-    3
-   ],
-   [
-    "2026-07-22",
-    1,
-    1
-   ],
-   [
-    "2026-07-30",
-    1,
-    1
-   ],
-   [
-    "2026-08-18",
-    2,
-    2
-   ],
-   [
-    "2026-09-02",
-    1,
-    1
-   ],
-   [
-    "2026-09-05",
-    1,
-    1
-   ],
-   [
-    "2026-09-19",
-    5,
-    4
-   ],
-   [
-    "2026-09-20",
-    5,
-    4
-   ],
-   [
-    "2026-10-04",
-    1,
-    1
-   ],
-   [
-    "2026-10-06",
-    2,
-    2
-   ],
-   [
-    "2026-11-17",
-    1,
-    1
-   ],
-   [
-    "2026-11-18",
-    1,
-    1
-   ],
-   [
-    "2026-12-23",
-    1,
-    1
-   ],
-   [
-    "2026-12-24",
-    3,
-    3
-   ],
-   [
-    "2026-12-25",
-    1,
-    1
-   ]
+   ["2026-01-24", 1, 1],
+   ["2026-01-29", 3, 3],
+   ["2026-01-30", 2, 2],
+   ["2026-02-28", 2, 2],
+   ["2026-05-04", 2, 2],
+   ["2026-06-03", 1, 1],
+   ["2026-06-05", 1, 1],
+   ["2026-06-13", 9, 4],
+   ["2026-06-16", 2, 2],
+   ["2026-06-19", 2, 2],
+   ["2026-06-21", 9, 4],
+   ["2026-06-22", 1, 1],
+   ["2026-06-23", 1, 1],
+   ["2026-06-24", 1, 1],
+   ["2026-06-27", 2, 2],
+   ["2026-06-29", 2, 2],
+   ["2026-07-01", 2, 2],
+   ["2026-07-08", 3, 3],
+   ["2026-07-22", 1, 1],
+   ["2026-07-30", 1, 1],
+   ["2026-08-18", 2, 2],
+   ["2026-09-02", 1, 1],
+   ["2026-09-05", 1, 1],
+   ["2026-09-19", 5, 4],
+   ["2026-09-20", 5, 4],
+   ["2026-10-04", 1, 1],
+   ["2026-10-06", 2, 2],
+   ["2026-11-17", 1, 1],
+   ["2026-11-18", 1, 1],
+   ["2026-12-23", 1, 1],
+   ["2026-12-24", 3, 3],
+   ["2026-12-25", 1, 1]
   ]
  },
  "seen": "2026-12-25T08:15:00Z"

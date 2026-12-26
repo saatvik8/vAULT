@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { logo } from '../src/api/logo';
-import { sinceLast } from '../src/client/visit';
 import { queryPapers, queryTools } from '../src/lib/query';
-import { feedToCommits, snapshotCard, toCommits, toDays, toProfile } from '../src/lib/sources/github';
+import { cleanUsername, nameFromEmail } from '../src/lib/account';
+import { snapshotCard, toDays, toProfile } from '../src/lib/sources/github';
 import { alphaXivToPapers, arxivToPapers, hfToPapers, mergePapers } from '../src/lib/sources/papers';
-import { hitsToLaunches, hitsToNewcomers, productHuntToLaunches, reposToNewcomers, siteLogo, tidy } from '../src/lib/sources/tools';
+import { hitsToLaunches, hitsToNewcomers, productHuntToLaunches, reposToNewcomers, siteLogo, tidy, parseShowHn } from '../src/lib/sources/tools';
 import { SEED_TOOLS } from '../src/lib/sources/tools-seed';
-import { alphaPage, arxivAtom, ghCalendar, ghCommits, ghRepos, ghUser, hfDaily, hnShow } from './fixtures';
+import { alphaPage, arxivAtom, ghCalendar, ghRepos, ghUser, hfDaily, hnShow } from './fixtures';
 
 const files = (dir: string) => readdirSync(new URL(`../public/${dir}/`, import.meta.url));
 
@@ -76,38 +76,28 @@ test('alphaXiv: reads the list on its front page and joins it with the other sou
   assert.ok(!queryPapers(merged, { view: 'trending' }).some((p) => p.id === '2611.fixture-post'));
 });
 
-test('GitHub card: profile, commits without e-mail addresses, calendar in date order', () => {
+test('GitHub card: profile, and a calendar in date order', () => {
   assert.equal(toProfile(ghUser()).name, 'Fixture Name');
   assert.throws(() => toProfile({ ...ghUser(), avatar_url: 'https://evil.test/a.png' }));
-  const commits = toCommits(ghCommits());
-  assert.deepEqual([commits.length, commits[0].message], [12, 'Fixture commit 0']);
-  assert.ok(!JSON.stringify(commits).includes('@example.com'));
   const days = toDays(ghCalendar());
   assert.equal(days.length, 370);
   assert.ok(days.every((d, i) => !i || d.date > days[i - 1].date));
   assert.deepEqual([days[0].count, days[0].level, days[1].count], [3, 1, 0]);
   assert.throws(() => toDays('<html>rate limited</html>'));
-  const atom = `<feed><entry><id>x</id><link type="text/html" rel="alternate" href="https://github.com/a/b/commit/${'a'.repeat(40)}"/><title>\n  A title\n</title><updated>2026-12-25T07:20:26Z</updated></entry></feed>`;
-  assert.deepEqual(feedToCommits(atom, 'a/b').map((c) => [c.message, c.sha.length, c.date]), [['A title', 40, '2026-12-25T07:20:26.000Z']]);
   const saved = snapshotCard();
   assert.equal(saved.days.length, 370);
   assert.equal(new Date(saved.days[0].date).getUTCDay(), 0);
   assert.equal(saved.days.reduce((n, d) => n + d.count, 0), 72);
 });
 
-test('since your last visit', () => {
-  const now = Date.now();
-  const at = (h: number) => new Date(now - h * 3600_000).toISOString();
-  const data = {
-    news: [{ publishedAt: at(1) }, { publishedAt: at(2) }, { publishedAt: at(50) }],
-    tools: [{ origin: 'launch', addedAt: at(1) }, { origin: 'curated' }],
-    papers: [{ publishedAt: at(30) }],
-  } as never;
-  const said = (before: number | null) => sinceLast(before, now, data).replaceAll('\u00a0', ' ');
-  assert.equal(said(now - 3 * 3600_000), '2 new stories and 1 new tool since your last visit.');
-  assert.equal(said(now - 40 * 3600_000), '2 new stories, 1 new tool and 1 paper since your last visit.');
-  assert.equal(said(null), '2 new stories and 1 new tool in the past day.');
-  assert.equal(said(now), 'Nothing new since your last visit.');
-  assert.match(sinceLast(null, now, data), /2\u00a0new\u00a0stories/); // a number stays with its noun
-  assert.equal(sinceLast(null, now, {}), '');
+test('a launch without a separator gets a name that ends on a real word', () => {
+  assert.equal(parseShowHn('Show HN: Tracking HN sentiment on AI labs and their models')!.name, 'Tracking HN sentiment');
+  assert.equal(parseShowHn('Show HN: Fixturely – an AI agent')!.name, 'Fixturely');
+});
+
+test('usernames: any script, tidied, and nothing that can hide or reverse text', () => {
+  assert.equal(cleanUsername('  Arya   Saatvik '), 'Arya Saatvik');
+  assert.equal(cleanUsername('सात्विक'), 'सात्विक');
+  for (const bad of ['', '   ', 'x'.repeat(31), 'a\u202eb', 'a\u0000b', '\u200b', 7, null, undefined]) assert.equal(cleanUsername(bad), null);
+  assert.equal(nameFromEmail('someone.new@example.com'), 'someone.new');
 });

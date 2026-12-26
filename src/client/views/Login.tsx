@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { MAX_USERNAME } from '../../lib/account';
 import { useAuth } from '../auth';
 import { VerandaArt } from '../components/art';
 import { Link, useNavigate } from '../router';
@@ -13,6 +14,7 @@ export function LoginPage() {
   const { user, loading, login, register, logout } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +26,7 @@ export function LoginPage() {
     if (busy) return;
     setBusy(true);
     setError(null);
-    const problem = await (signup ? register(email, password) : login(email, password));
+    const problem = await (signup ? register(username, email, password) : login(email, password));
     setBusy(false);
     if (problem) setError(problem);
     else navigate('/');
@@ -60,7 +62,7 @@ export function LoginPage() {
           ) : user ? (
             <div className="mt-4">
               <p className="text-[0.9375rem] leading-relaxed text-muted">
-                Signed in as <span className="text-ink">{user.email}</span>. Your vault is saved to this account.
+                Signed in as <span className="text-ink">{user.username}</span>. Your vault is saved to this account.
               </p>
               <Link href="/vault" className="mt-8 flex h-11 w-full items-center justify-center bg-ink text-[0.9375rem] font-medium text-bg transition-opacity hover:opacity-85">
                 Open My Vault
@@ -72,6 +74,24 @@ export function LoginPage() {
           ) : (
             <>
               <form onSubmit={submit} className="mt-6" noValidate>
+                {signup && (
+                  <div className="mb-4">
+                    <label htmlFor="username" className="block text-sm font-medium text-ink">
+                      Username
+                    </label>
+                    <input
+                      id="username"
+                      name="username"
+                      autoComplete="nickname"
+                      required
+                      maxLength={MAX_USERNAME}
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder="What should vAult call you?"
+                      className={field}
+                    />
+                  </div>
+                )}
                 <label htmlFor="email" className="block text-sm font-medium text-ink">
                   Email
                 </label>

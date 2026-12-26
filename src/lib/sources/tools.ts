@@ -22,9 +22,9 @@ export function parseShowHn(title: string): { name: string; tagline: string } | 
   if (!body) return null;
   const named = splitName(body);
   if (named) return { name: named[0], tagline: sentence(named[1]) };
-  // No separator: treat the whole title as the description.
-  const words = body.split(' ');
-  return { name: excerpt(words.slice(0, 4).join(' '), 40), tagline: sentence(body) };
+  // No separator: treat the whole title as the description, and don't let the name end in mid-phrase.
+  const name = body.split(' ').slice(0, 4).join(' ').replace(/(\s+(a|an|the|of|on|in|to|for|from|by|at|as|and|or|with|that|your|my|is|are|its))+$/i, '');
+  return { name: excerpt(name, 40), tagline: sentence(body) };
 }
 
 function splitName(body: string): [string, string] | null {

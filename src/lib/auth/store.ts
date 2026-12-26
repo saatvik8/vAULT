@@ -9,6 +9,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { ClockId } from '../account';
 import { hasRedis, redis } from '../redis';
 
 export interface User {
@@ -16,13 +17,22 @@ export interface User {
   email: string;
   passwordHash: string;
   createdAt: string;
+  /** Absent on accounts made before usernames existed. */
+  username?: string;
+  /** The homepage clock, once one has been chosen. */
+  clock?: ClockId;
 }
+
+/** The parts of an account its owner can change. */
+export type UserSettings = Partial<Pick<User, 'username' | 'clock'>>;
 
 export interface AccountStore {
   findByEmail(email: string): Promise<User | null>;
   findById(id: string): Promise<User | null>;
   /** Returns null when the email is already registered. */
-  createUser(email: string, passwordHash: string): Promise<User | null>;
+  createUser(email: string, passwordHash: string, username: string): Promise<User | null>;
+  /** Returns null when the account no longer exists. */
+  updateUser(id: string, settings: UserSettings): Promise<User | null>;
   getVault(userId: string): Promise<unknown | null>;
   putVault(userId: string, state: unknown): Promise<void>;
 }
@@ -73,12 +83,23 @@ class FileAccountStore implements AccountStore {
     return (await this.users()).find((u) => u.id === id) ?? null;
   }
 
-  createUser(email: string, passwordHash: string): Promise<User | null> {
+  createUser(email: string, passwordHash: string, username: string): Promise<User | null> {
     return this.exclusive(async () => {
       const users = await this.users();
       if (users.some((u) => u.email === email)) return null;
-      const user: User = { id: randomUUID(), email, passwordHash, createdAt: new Date().toISOString() };
+      const user: User = { id: randomUUID(), email, passwordHash, createdAt: new Date().toISOString(), username };
       await writeJson(join(await this.dir(), 'users.json'), [...users, user]);
+      return user;
+    });
+  }
+
+  updateUser(id: string, settings: UserSettings): Promise<User | null> {
+    return this.exclusive(async () => {
+      const users = await this.users();
+      const user = users.find((u) => u.id === id);
+      if (!user) return null;
+      Object.assign(user, settings);
+      await writeJson(join(await this.dir(), 'users.json'), users);
       return user;
     });
   }
@@ -108,14 +129,22 @@ class RedisAccountStore implements AccountStore {
     return id ? this.findById(id) : null;
   }
 
-  async createUser(email: string, passwordHash: string): Promise<User | null> {
-    const user: User = { id: randomUUID(), email, passwordHash, createdAt: new Date().toISOString() };
+  async createUser(email: string, passwordHash: string, username: string): Promise<User | null> {
+    const user: User = { id: randomUUID(), email, passwordHash, createdAt: new Date().toISOString(), username };
     // Store the user first, then claim the email: NX lets only one sign-up win, and a
     // crash in between leaves an unused record instead of a locked email address.
     await redis('SET', `vault:user:${user.id}`, JSON.stringify(user));
     if ((await redis('SET', `vault:email:${email}`, user.id, 'NX')) === 'OK') return user;
     await redis('DEL', `vault:user:${user.id}`);
     return null;
+  }
+
+  async updateUser(id: string, settings: UserSettings): Promise<User | null> {
+    const user = await this.findById(id);
+    if (!user) return null;
+    const next: User = { ...user, ...settings };
+    await redis('SET', `vault:user:${id}`, JSON.stringify(next));
+    return next;
   }
 
   async getVault(userId: string): Promise<unknown | null> {

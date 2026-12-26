@@ -8,7 +8,6 @@ import type { StatusReport } from '../../lib/types';
 import { useFeed } from '../api';
 import { useAuth } from '../auth';
 import { Link } from '../router';
-import { useVault } from '../vault/store';
 import { Kbd, Skeleton, useNow } from './ui';
 
 export const NAV = [
@@ -126,6 +125,7 @@ function Wordmark() {
 /** Log in link for guests; account menu for signed-in users. */
 function Account() {
   const { user, loading, logout } = useAuth();
+  const menu = useRef<HTMLDetailsElement>(null);
   if (loading) return null;
   if (!user) {
     return (
@@ -135,10 +135,10 @@ function Account() {
     );
   }
   return (
-    <details className="group/acct relative hidden md:block">
-      <summary className={`inline-flex ${cell}`} aria-label={`Account: ${user.email}`}>
+    <details ref={menu} className="group/acct relative hidden md:block">
+      <summary className={`inline-flex ${cell}`} aria-label={`Account: ${user.username}`}>
         <span className="grid h-5 w-5 place-items-center bg-ink text-[0.6875rem] font-semibold uppercase text-bg" aria-hidden="true">
-          {user.email[0]}
+          {[...user.username][0]}
         </span>
         <span aria-hidden="true" className="text-faint transition-transform duration-200 group-open/acct:rotate-180">
           ▾
@@ -146,9 +146,12 @@ function Account() {
       </summary>
       <div className="pop absolute right-0 top-11 z-50 w-64 border border-line bg-bg p-4 shadow-2xl shadow-black/50">
         <p className="label text-faint">Signed in as</p>
-        <p className="mt-1 truncate text-sm text-ink">{user.email}</p>
-        <p className="mt-2 text-[0.8125rem] leading-relaxed text-muted">Your vault is saved to this account.</p>
-        <button type="button" onClick={() => void logout()} className="label mt-4 h-9 w-full border border-line text-muted transition-colors hover:border-faint hover:text-ink">
+        <p className="mt-1 truncate text-ink">{user.username}</p>
+        <p className="truncate text-[0.8125rem] text-muted">{user.email}</p>
+        <Link href="/settings" onClick={() => menu.current?.removeAttribute('open')} className="label mt-4 flex h-9 w-full items-center justify-center border border-line text-ink transition-colors hover:border-faint">
+          Account settings
+        </Link>
+        <button type="button" onClick={() => void logout()} className="label mt-2 h-9 w-full border border-line text-muted transition-colors hover:border-faint hover:text-ink">
           Log out
         </button>
       </div>
@@ -199,8 +202,10 @@ function MobileMenu({ open, onClose, onSearch, onTheme }: { open: boolean; onClo
         <div className="mb-3 flex items-center justify-between gap-3 border border-line px-3 py-2.5">
           {user ? (
             <>
-              <span className="min-w-0 truncate text-sm text-muted">{user.email}</span>
-              <button type="button" onClick={() => void logout()} className="label shrink-0 text-ink">
+              <Link href="/settings" onClick={onClose} className="min-w-0 truncate text-sm text-ink underline decoration-faint underline-offset-4">
+                Account settings
+              </Link>
+              <button type="button" onClick={() => void logout()} className="label shrink-0 text-muted">
                 Log out
               </button>
             </>
@@ -238,7 +243,6 @@ function MobileMenu({ open, onClose, onSearch, onTheme }: { open: boolean; onClo
 
 export function Header({ onSearch, onTheme }: { onSearch: () => void; onTheme: () => void }) {
   const path = usePathname();
-  const { items } = useVault();
   const [menu, setMenu] = useState(false);
 
   return (
@@ -266,7 +270,6 @@ export function Header({ onSearch, onTheme }: { onSearch: () => void; onTheme: (
                     ) : (
                       item.label
                     )}
-                    {item.href === '/vault' && items.length > 0 && <span className="label text-accent">{items.length}</span>}
                     <span className="label hidden text-faint xl:inline" aria-hidden="true">
                       {item.key}
                     </span>

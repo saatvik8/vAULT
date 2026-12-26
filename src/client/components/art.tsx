@@ -5,13 +5,13 @@
 /** Where to keep the picture anchored when its box is a different shape. */
 type Focus = string;
 
-export function Scene({ name, className = '', focus = '50% 100%', eager = false }: { name: string; className?: string; focus?: Focus; eager?: boolean }) {
+export function Scene({ name, className = '', focus = '50% 100%', eager = false, still = false }: { name: string; className?: string; focus?: Focus; eager?: boolean; still?: boolean }) {
   return (
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcSet={`/art/${name}-still.webp`} />
+      {!still && <source media="(prefers-reduced-motion: reduce)" srcSet={`/art/${name}-still.webp`} />}
       {/* eslint-disable-next-line @next/next/no-img-element -- animated, already tiny, and must not be resampled */}
       <img
-        src={`/art/${name}.webp`}
+        src={`/art/${name}${still ? '-still' : ''}.webp`}
         alt=""
         aria-hidden="true"
         draggable={false}
@@ -44,12 +44,13 @@ export function HeroArt() {
   );
 }
 
-/** About: a rooftop in Delhi, under string lights at night and kites in the morning. */
-export function RooftopArt() {
+/** About: coding by a pond in the forest, among songbirds by day and fireflies at night. */
+export function ForestArt() {
   return (
     <>
-      <Themed name="about" focus="76% 100%" />
+      <Themed name="about" focus="74% 100%" />
       <div aria-hidden="true" className="hero-scrim absolute inset-0" />
+      <div aria-hidden="true" className="moon-scrim only-dark absolute inset-0" />
     </>
   );
 }

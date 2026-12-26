@@ -108,20 +108,6 @@ export interface GitHubProfile {
   bio: string;
   avatar: string;
   url: string;
-  location: string;
-  followers: number;
-  following: number;
-  repos: number;
-  /** When the account was opened. */
-  since: string;
-}
-
-export interface Commit {
-  sha: string;
-  message: string;
-  repo: string;
-  url: string;
-  date: string;
 }
 
 /** One square of the contribution calendar; level runs from 0 (none) to 4 (most). */
@@ -133,7 +119,6 @@ export interface ContributionDay {
 
 export interface GitHubCard {
   profile: GitHubProfile;
-  commits: Commit[];
   /** The past year, oldest day first, starting on a Sunday. */
   days: ContributionDay[];
   fetchedAt: string;

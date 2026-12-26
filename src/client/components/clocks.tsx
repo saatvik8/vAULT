@@ -1,28 +1,20 @@
 'use client';
 
 // Six faces for the big clock on the signed-in homepage. They share one job: show hours
-// and minutes large, and seconds when the style has room for them. Styling is in day.css.
+// and minutes large, and seconds when the style has room for them. The list of them is in
+// lib/account.ts, the styling in day.css, and people pick one in account settings.
 
 import localFont from 'next/font/local';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import type { ClockId } from '../../lib/account';
+import { Scene } from './art';
+import '../views/day.css';
 
 // Downloaded only when a clock that uses them is on screen.
 const flip = localFont({ src: '../fonts/jersey-10-latin-400-normal.woff2', variable: '--font-flip', preload: false, display: 'block' });
 const arcade = localFont({ src: '../fonts/press-start-2p-latin-400-normal.woff2', variable: '--font-arcade', preload: false, display: 'block' });
 const summit = localFont({ src: '../fonts/pixelify-sans-latin-700-normal.woff2', variable: '--font-summit', preload: false, display: 'block' });
 export const clockFonts = `${flip.variable} ${arcade.variable} ${summit.variable}`;
-
-export type ClockId = 'pixel' | 'alarm' | 'flip' | 'station' | 'arcade' | 'summit';
-
-/** People start with the first one. Leave a single entry to offer just that clock, without the arrows. */
-export const CLOCKS: { id: ClockId; name: string }[] = [
-  { id: 'pixel', name: 'Pixel' },
-  { id: 'alarm', name: 'Alarm clock' },
-  { id: 'flip', name: 'Flip board' },
-  { id: 'station', name: 'Station board' },
-  { id: 'arcade', name: 'Arcade' },
-  { id: 'summit', name: 'Behind the summit' },
-];
 
 interface Time {
   h: string;
@@ -163,6 +155,26 @@ export function useTime(): { date: Date; h: string; m: string; s: string } {
   }, []);
   const two = (n: number) => String(n).padStart(2, '0');
   return { date, h: two(date.getHours()), m: two(date.getMinutes()), s: two(date.getSeconds()) };
+}
+
+/** The homepage scenery with "Behind the summit" in it, when that is the clock: its digits stand behind the mountain or the leaves. */
+export function Stage({ style, h, m, still = false }: Omit<Time, 's'> & { style: ClockId; still?: boolean }) {
+  return (
+    <div aria-hidden="true" className="stage">
+      <Scene name="hero-dark" eager={!still} still={still} className="only-dark" />
+      <Scene name="hero-light" eager={!still} still={still} className="only-light" />
+      {style === 'summit' && (
+        <>
+          <span className="behind hours">{h}</span>
+          <span className="behind minutes">{m}</span>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a cut-out of the scene above, pixel for pixel */}
+          <img src="/art/hero-dark-front.webp" alt="" className="front only-dark" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- as above */}
+          <img src="/art/hero-light-front.webp" alt="" className="front only-light" />
+        </>
+      )}
+    </div>
+  );
 }
 
 /** The clock where the text goes. "Behind the summit" is drawn in the scenery instead, so it shows nothing here. */

@@ -10,10 +10,10 @@ import sys
 from multiprocessing import Pool
 
 import banners
+import forest
 import heroes
 import places
 import px
-import rooftop
 import workshop
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'art')
@@ -22,7 +22,7 @@ CUTOUTS = {'hero-dark-front': heroes.summit_front, 'hero-light-front': heroes.le
 for theme in ('dark', 'light'):
     SCENES[f'lane-{theme}'] = (places.lane, theme)
     SCENES[f'tools-{theme}'] = (workshop.tools, theme)
-    SCENES[f'about-{theme}'] = (rooftop.rooftop, theme)
+    SCENES[f'about-{theme}'] = (forest.forest, theme)
     for page in ('news', 'papers', 'vault'):
         SCENES[f'{page}-{theme}'] = (getattr(banners, page), theme)
 

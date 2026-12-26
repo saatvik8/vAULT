@@ -123,11 +123,7 @@ export const ghRepos = () => ({
   ],
 });
 
-export const ghUser = () => ({ login: 'saatvik8', name: 'Fixture Name', bio: 'A bio', avatar_url: 'https://avatars.githubusercontent.com/u/84497573?v=4', location: 'Delhi', followers: 5, following: 4, public_repos: 16, created_at: '2021-05-20T07:27:12Z' });
-
-export const ghCommits = () => ({
-  items: Array.from({ length: 12 }, (_, i) => ({ sha: String(i).repeat(40).slice(0, 40), html_url: `https://github.com/saatvik8/vAULT/commit/${i}`, commit: { message: `Fixture commit ${i}\n\nLonger text`, author: { date: recent(3 + i * 30).toISOString(), email: 'private@example.com' } }, repository: { full_name: 'saatvik8/vAULT' } })),
-});
+export const ghUser = () => ({ login: 'saatvik8', name: 'Fixture Name', bio: 'A bio', avatar_url: 'https://avatars.githubusercontent.com/u/84497573?v=4' });
 
 export const ghCalendar = () => {
   const cells: string[] = [];

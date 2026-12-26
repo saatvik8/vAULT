@@ -7,7 +7,8 @@ import { useFeed, type FeedState } from '../api';
 import { useAuth } from '../auth';
 import { NewsBrief, PaperBrief, ToolBrief } from '../components/cards';
 import { HeroArt, LaneArt } from '../components/art';
-import { Page, useStatus } from '../components/Shell';
+import { Page } from '../components/Shell';
+import { SourceStrip } from '../components/SourceStrip';
 import { EmptyState, FeedBody, FeedNotice, useNow } from '../components/ui';
 import { useNews } from '../news';
 import { Link } from '../router';
@@ -49,29 +50,6 @@ function Section<T>({ number, title, href, linkLabel, state, rows, children }: {
         {children}
       </FeedBody>
     </section>
-  );
-}
-
-/** Every live source in a ruled strip under the hero, each with its current state. */
-function SourceStrip() {
-  const status = useStatus();
-  const sources = (status.data?.sources ?? []).filter((s) => s.id !== 'curated');
-  return (
-    <div className="relative border-t border-line bg-bg/60 backdrop-blur-sm">
-      <ul aria-label="Sources and their status" className="no-scrollbar mx-auto flex max-w-[1280px] overflow-x-auto md:px-5">
-        <li className="label flex h-16 shrink-0 items-center border-r border-line px-5 text-faint">
-          Sources{status.data ? ` ${status.data.ok}/${status.data.total}` : ''}
-        </li>
-        {sources.length === 0 && <li className="label flex h-16 items-center px-5 text-faint">{status.error ? 'Status unavailable' : 'Checking…'}</li>}
-        {sources.map((s) => (
-          <li key={`${s.area}-${s.id}`} className="label flex h-16 shrink-0 items-center gap-2 border-r border-line px-5 text-muted" title={s.ok ? `${s.count} items` : `Not responding: ${s.error ?? 'unknown error'}`}>
-            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${s.ok ? 'bg-ok' : 'bg-bad'}`} />
-            {s.name}
-            <span className="sr-only">{s.ok ? ': responding' : ': not responding'}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 
@@ -126,11 +104,7 @@ export function TodayPage() {
 
   return (
     <>
-      {user ? (
-        <DayHero story={stories[0]} launch={launches[0]} paper={trending[0]} news={news.data?.items} tools={tools.data?.items} papers={papers.data?.items} />
-      ) : (
-        <GuestHero />
-      )}
+      {user ? <DayHero user={user} /> : <GuestHero />}
 
       <Page>
         {sample && worstMeta && <FeedNotice meta={worstMeta} hasSample />}

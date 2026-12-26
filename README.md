@@ -31,7 +31,7 @@ Environment variables (all optional; put them in `.env.local`):
 
 | Route | Purpose |
 |---|---|
-| `/` | Today: top stories, new tools, trending papers. Guests see the headline; signed-in readers see a big clock |
+| `/` | Today: top stories, new tools, trending papers. Guests see the headline; signed-in readers see a big clock and a greeting |
 | `/news` | Topic filter, newest / most discussed, your own sources |
 | `/tools` | Search by task, tool of the day, directory with price filter and sorting, new launches by day |
 | `/tools/[slug]` | One page per listed tool: what it's for, price type, platforms, news, alternatives |
@@ -40,11 +40,12 @@ Environment variables (all optional; put them in `.env.local`):
 | `/vault` | Saved items, collections, notes |
 | `/about` | What vAult is, and the maker's GitHub card. The arrow beside My Vault leads here |
 | `/login` | Log in, sign up, or continue as a guest |
+| `/settings` | Account settings: username and the homepage clock |
 | `/api/news`, `/api/tools`, `/api/papers`, `/api/search`, `/api/status` | Feed API |
-| `/api/github` | Profile, recent public commits and contribution calendar for the About page |
+| `/api/github` | Profile and contribution calendar for the About page |
 | `/api/logo?host=…` or `?ph=…` | Logo of a launch or a tool that joined by itself; only for tools on the current list |
 | `/api/sources/find`, `/api/sources/stories` | Find a site's feed; read a reader's own sources |
-| `/api/auth/register`, `/login`, `/logout`, `/me`; `/api/vault` | Accounts and the signed-in user's library |
+| `/api/auth/register`, `/login`, `/logout`, `/me`; `/api/vault` | Accounts and the signed-in user's library. `PATCH /api/auth/me` changes the username or the clock |
 
 Keyboard: `K` or `/` search (also Ctrl/Cmd+K), `1`–`6` sections, `R` refresh, `T` theme, `Esc` close.
 
@@ -59,9 +60,9 @@ src/
   api/auth.ts          account and library endpoints, same shape
   api/logo.ts          logos for launches
   client/
-    components/        AppShell (shortcuts, search, theme), Shell (header, footer), cards, tools, ui, art (pixel art), clocks
+    components/        AppShell (shortcuts, search, theme), Shell (header, footer), SourceStrip, cards, tools, ui, art (pixel art), clocks
     auth.tsx           signed-in state (AuthProvider, useAuth)
-    views/             Today, DayHero (signed-in homepage), News, Tools, Papers, Vault, About, Login (client components)
+    views/             Today, DayHero (signed-in homepage), News, Tools, Papers, Vault, About, Settings, Login (client components)
     vault/             repository interface, browser and account implementations, React store
     api.ts             useFeed hook: loading / error / refresh contract for every feed
     router.tsx         small helpers over next/navigation
@@ -75,6 +76,7 @@ Pages are client-rendered views inside a server layout; feeds are fetched from t
 
 ```
 src/lib/
+  account.ts          username rules and the list of homepage clocks, shared by server and browser
   feeds.ts            getNews / getTools / getPapers / getStatus (cached). The only thing the API imports.
   cache.ts            in-memory TTL cache, stale-while-revalidate, request de-duplication
   http.ts             fetch with timeout and User-Agent
@@ -118,7 +120,7 @@ These addresses are untrusted, so they are fetched through `src/lib/public-fetch
 | Papers | `huggingface.co/api/daily_papers` | No |
 | Papers | `www.alphaxiv.org`: the papers trending there, from the list its homepage publishes for search engines | No |
 | Papers | `export.arxiv.org/api/query` (cs.AI, cs.LG, cs.CL, cs.CV) | No |
-| About | GitHub: the profile, public commits and contribution calendar of `saatvik8` | No |
+| About | GitHub: the profile and contribution calendar of `saatvik8` | No |
 
 VentureBeat's own site refuses servers, so its FeedBurner feed is used. AI News refuses them too and is read through Google News' feed.
 
@@ -138,7 +140,7 @@ Square-cornered and grid-ruled. Dark is snowy dusk with an orange accent; light 
 
 ### The signed-in homepage
 
-Signed-in readers get `src/client/views/DayHero.tsx`: a big clock, what has come in since their last visit, and the first story, tool and paper to open. There are six clocks (`src/client/components/clocks.tsx`): Pixel, Alarm clock, Flip board, Station board, Arcade and Behind the summit. The arrows under the clock change it, and the choice is kept in the browser. People start with the first clock in the `CLOCKS` list. To offer a single one, delete the others from that list; the arrows then disappear.
+Signed-in readers get `src/client/views/DayHero.tsx`: a big clock over the scenery, "Good morning" (or afternoon, or evening) with their username, and the strip of live sources that guests see too. There are six clocks (`src/client/components/clocks.tsx`): Pixel, Alarm clock, Flip board, Station board, Arcade and Behind the summit. They are changed only in account settings, and the choice is kept with the account. People start with the first clock in the `CLOCKS` list in `src/lib/account.ts`; to stop offering one, delete it from that list.
 
 ### Pixel art
 
@@ -148,14 +150,16 @@ Every scene is an original, looping pixel drawing in `public/art`, with a `-stil
 |---|---|---|
 | Today hero | Mountain town at dusk | Oak at sunrise |
 | News, Papers, My Vault banners | Night | Morning |
-| Tools banner | An armourer and his cats at work by firelight | The same workshop by day |
+| Tools banner | An engineer and his cats building a sci-fi suit in an open workshop, in a forest with fireflies | The same workshop by day |
 | Today, under the news | Back lane on a calm night with fireflies | Back lane in the sun |
-| About | Delhi rooftop with string lights | The same rooftop with kites |
+| About | Coding by a pond beside a log cabin, with fireflies and an owl | The same clearing by day, with songbirds and squirrels |
 | Login | Cat asleep on a veranda | Same |
 
-The Python scripts in `scripts/pixel-art` draw them (needed only to change the art, not to run the site): `pip install numpy pillow`, then `python scripts/pixel-art/build.py`, or add a name such as `news-dark` to redraw one. `hero-dark-front` and `hero-light-front` are cut-outs of the two homepage pictures, so that one of the clocks can stand behind the mountain or the leaves; redraw them whenever those pictures change.
+The Python scripts in `scripts/pixel-art` draw them (needed only to change the art, not to run the site): `pip install numpy pillow`, then `python scripts/pixel-art/build.py`, or add a name such as `news-dark` to redraw one. The Tools suit has three designs in `suits.py`: `explorer` (in use), `guard` and `mech`; to switch, change the default in `tools()` in `workshop.py` and redraw `tools-dark` and `tools-light`. `hero-dark-front` and `hero-light-front` are cut-outs of the two homepage pictures, so that one of the clocks can stand behind the mountain or the leaves; redraw them whenever those pictures change.
 
 ## Accounts and My Vault storage
+
+Signing up asks for a username (up to 30 characters, any script, need not be unique), an email and a password. People log in with the email. Accounts made before usernames show the part of the email before the @ until one is set in account settings.
 
 Guests need no account: their library is kept in the browser (`LocalStorageVaultRepository`). Signing up or logging in switches to `ApiVaultRepository`, which keeps the library in the account so it follows the user between devices. On first login from a browser that has a guest library, that library is copied into the account if the account is still empty.
 

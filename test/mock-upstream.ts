@@ -8,7 +8,7 @@
 
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { alphaPage, arxivAtom, ghCalendar, ghCommits, ghRepos, ghUser, hfDaily, hnShow, hnStories, rss } from './fixtures';
+import { alphaPage, arxivAtom, ghCalendar, ghRepos, ghUser, hfDaily, hnShow, hnStories, rss } from './fixtures';
 
 const fail = (process.env.MOCK_FAIL ?? '').split(',').filter(Boolean);
 
@@ -27,7 +27,7 @@ createServer((req, res) => {
   if (host === 'export.arxiv.org') return send(200, 'application/atom+xml', arxivAtom());
   if (host === 'www.alphaxiv.org') return send(200, 'text/html', alphaPage());
   if (host === 'api.github.com') {
-    const data = url.pathname.includes('/search/repositories') ? ghRepos() : url.pathname.includes('/search/commits') ? ghCommits() : ghUser();
+    const data = url.pathname.includes('/search/repositories') ? ghRepos() : ghUser();
     return send(200, 'application/json', JSON.stringify(data));
   }
   if (host === 'github.com') return send(200, 'text/html', ghCalendar());

@@ -4,10 +4,14 @@
 // the library stays in the browser.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { ClockId } from '../lib/account';
 
 export interface AuthUser {
   id: string;
   email: string;
+  username: string;
+  /** null until one is chosen in account settings */
+  clock: ClockId | null;
 }
 
 interface AuthContextValue {
@@ -16,7 +20,8 @@ interface AuthContextValue {
   loading: boolean;
   /** Resolve to an error message, or null on success. */
   login(email: string, password: string): Promise<string | null>;
-  register(email: string, password: string): Promise<string | null>;
+  register(username: string, email: string, password: string): Promise<string | null>;
+  update(settings: { username?: string; clock?: ClockId }): Promise<string | null>;
   logout(): Promise<void>;
 }
 
@@ -35,16 +40,16 @@ function remember(signedIn: boolean): void {
   }
 }
 
-async function post(path: string, payload?: unknown): Promise<{ ok: boolean; data: { user?: AuthUser; error?: string } }> {
+async function send(method: 'POST' | 'PATCH', path: string, payload?: unknown): Promise<{ ok: boolean; data: { user?: AuthUser; error?: string } }> {
   try {
     const res = await fetch(path, {
-      method: 'POST',
+      method,
       headers: { 'content-type': 'application/json' },
       body: payload ? JSON.stringify(payload) : undefined,
     });
     return { ok: res.ok, data: await res.json().catch(() => ({})) };
   } catch {
-    return { ok: false, data: { error: 'Could not reach Vault. Check your connection and try again.' } };
+    return { ok: false, data: { error: 'Could not reach vAult. Check your connection and try again.' } };
   }
 }
 
@@ -70,8 +75,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!loading) delete document.documentElement.dataset.account;
   }, [loading]);
 
-  const submit = useCallback(async (path: string, email: string, password: string) => {
-    const { ok, data } = await post(path, { email, password });
+  const submit = useCallback(async (method: 'POST' | 'PATCH', path: string, payload: unknown) => {
+    const { ok, data } = await send(method, path, payload);
     if (ok && data.user) {
       setUser(data.user);
       return null;
@@ -83,10 +88,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       loading,
-      login: (email, password) => submit('/api/auth/login', email, password),
-      register: (email, password) => submit('/api/auth/register', email, password),
+      login: (email, password) => submit('POST', '/api/auth/login', { email, password }),
+      register: (username, email, password) => submit('POST', '/api/auth/register', { username, email, password }),
+      update: (settings) => submit('PATCH', '/api/auth/me', settings),
       logout: async () => {
-        await post('/api/auth/logout');
+        await send('POST', '/api/auth/logout');
         setUser(null);
       },
     }),
